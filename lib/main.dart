@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
@@ -25,7 +25,7 @@ void main() async {
 
 class DompetMeApp extends StatefulWidget {
   final String initialLang;
-  const DompetMeApp({super.key, required this.initialLang});
+  const DompetMeApp({super.key, this.initialLang = 'id'});
   @override
   State<DompetMeApp> createState() => _DompetMeAppState();
 }
