@@ -85,7 +85,7 @@ class L10n {
       'sync_to_android': 'Sinkronisasi ke Host Android', 'host_ip_port': 'IP:Port Host Android',
       'android_token': 'Token dari HP Android', 'sync_now': 'Sync 2-Arah Sekarang',
       'backup_json': 'Backup JSON', 'restore_json': 'Restore JSON', 'copy_github': 'Salin Link GitHub',
-      'github_copied': 'Link GitHub disalin!', 'update_available': 'Pembaruan Tersedia', 'check_update': 'Cek Pembaruan', 'up_to_date': 'Sudah versi terbaru', 'download_update': 'Unduh Update', 'later': 'Nanti', 'skip_version': 'Lewati', 'update_available': 'Kemas Kini Tersedia', 'check_update': 'Semak Kemas Kini', 'up_to_date': 'Sudah versi terkini', 'download_update': 'Muat Turun', 'later': 'Nanti', 'skip_version': 'Langkau', 'about_app': 'Tentang Aplikasi', 'open_github': 'GitHub Proyek', 'open_website': 'Website & Web App', 'tap_open': 'Ketuk untuk buka di browser', 'app_locked': 'DompetMe Terkunci',
+      'github_copied': 'Link GitHub disalin!', 'update_available': 'Pembaruan Tersedia', 'check_update': 'Cek Pembaruan', 'up_to_date': 'Sudah versi terbaru', 'download_update': 'Unduh Update', 'later': 'Nanti', 'skip_version': 'Lewati', 'about_app': 'Tentang Aplikasi', 'open_github': 'GitHub Proyek', 'open_website': 'Website & Web App', 'tap_open': 'Ketuk untuk buka di browser', 'app_locked': 'DompetMe Terkunci',
       'enter_pin_bio': 'Masukkan PIN atau gunakan sidik jari', 'use_bio': 'Gunakan sidik jari untuk masuk',
       'wrong_pin': 'PIN salah, coba lagi', 'unlock_bio': 'Buka dengan Sidik Jari',
     },
@@ -142,7 +142,7 @@ class L10n {
       'logout': 'Log Keluar', 'security_lock': 'Keselamatan & Kunci', 'bio_lock': 'Kunci Cap Jari',
       'lock_now': 'Kunci Sekarang', 'my_wallets': 'Dompet Saya', 'sync_now': 'Segerak 2-Hala Sekarang',
       'backup_json': 'Sandaran JSON', 'restore_json': 'Pulih JSON', 'copy_github': 'Salin Pautan GitHub',
-      'about_app': 'Tentang Aplikasi', 'open_github': 'GitHub Projek', 'open_website': 'Laman Web', 'tap_open': 'Ketuk untuk buka di pelayar', 'app_locked': 'DompetMe Dikunci', 'unlock_bio': 'Buka dengan Cap Jari',
+      'about_app': 'Tentang Aplikasi', 'open_github': 'GitHub Projek', 'update_available': 'Kemas Kini Tersedia', 'check_update': 'Semak Kemas Kini', 'up_to_date': 'Sudah versi terkini', 'download_update': 'Muat Turun', 'later': 'Nanti', 'skip_version': 'Langkau', 'open_website': 'Laman Web', 'tap_open': 'Ketuk untuk buka di pelayar', 'app_locked': 'DompetMe Dikunci', 'unlock_bio': 'Buka dengan Cap Jari',
     },
     'ar': {
       'home': 'الرئيسية', 'transactions': 'المعاملات', 'assets': 'الأصول', 'settings': 'الإعدادات',
