@@ -20,18 +20,24 @@ void main() async {
   await DbHelper.instance.database;
   await DbHelper.instance.processDueRecurringRules();
   final savedLang = await DbHelper.instance.getSetting('app_lang') ?? 'id';
-  runApp(DompetMeApp(initialLang: savedLang));
+  final savedTheme = await DbHelper.instance.getSetting('app_theme') ?? 'system';
+  runApp(DompetMeApp(initialLang: savedLang, initialTheme: savedTheme));
 }
 
 class DompetMeApp extends StatefulWidget {
   final String initialLang;
-  const DompetMeApp({super.key, this.initialLang = 'id'});
+  final String initialTheme;
+  const DompetMeApp({super.key, this.initialLang = 'id', this.initialTheme = 'system'});
   @override
   State<DompetMeApp> createState() => _DompetMeAppState();
 }
 
 class _DompetMeAppState extends State<DompetMeApp> {
-  ThemeMode _themeMode = ThemeMode.system;
+  late ThemeMode _themeMode = switch (widget.initialTheme) {
+    'dark' => ThemeMode.dark,
+    'light' => ThemeMode.light,
+    _ => ThemeMode.system,
+  };
   late String _lang = widget.initialLang;
 
   ThemeData _buildTheme(Brightness brightness) {
@@ -75,7 +81,14 @@ class _DompetMeAppState extends State<DompetMeApp> {
           await DbHelper.instance.setSetting('app_lang', code);
           setState(() => _lang = code);
         },
-        onToggleTheme: () => setState(() => _themeMode = _themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark),
+        onToggleTheme: () async {
+          final isCurrentlyDark = _themeMode == ThemeMode.dark ||
+              (_themeMode == ThemeMode.system &&
+                  WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark);
+          final next = isCurrentlyDark ? ThemeMode.light : ThemeMode.dark;
+          await DbHelper.instance.setSetting('app_theme', next == ThemeMode.dark ? 'dark' : 'light');
+          setState(() => _themeMode = next);
+        },
       ),
     );
   }
@@ -220,7 +233,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           if (SelfHostServer.instance.isRunning) const Padding(padding: EdgeInsets.only(right: 4), child: Icon(Icons.circle, size: 10, color: Colors.green)),
           IconButton(tooltip: t('language'), icon: const Icon(Icons.language), onPressed: () => L10n.showPicker(context, widget.lang, widget.onChangeLang)),
           IconButton(icon: Icon(_privacyMode ? Icons.visibility_off_outlined : Icons.visibility_outlined), onPressed: () => setState(() => _privacyMode = !_privacyMode)),
-          IconButton(icon: Icon(widget.themeMode == ThemeMode.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined), onPressed: widget.onToggleTheme),
+          IconButton(icon: Icon(Theme.of(context).brightness == Brightness.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined), onPressed: widget.onToggleTheme),
           const SizedBox(width: 4),
         ],
       ),
