@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 import '../database/db_helper.dart';
 import '../models/finance_models.dart';
+import '../utils/app_strings.dart';
 
 class AssetsPage extends StatefulWidget {
+  final String lang;
   final List<Wallet> wallets;
   final List<Pocket> pockets;
   final List<CategoryItem> categories;
@@ -17,6 +19,7 @@ class AssetsPage extends StatefulWidget {
 
   const AssetsPage({
     super.key,
+    required this.lang,
     required this.wallets,
     required this.pockets,
     required this.categories,
@@ -36,82 +39,59 @@ class AssetsPage extends StatefulWidget {
 class _AssetsPageState extends State<AssetsPage> {
   static const _uuid = Uuid();
   int _section = 0;
-  final _tabs = const ['Anggaran', 'Kantong', 'Target', 'Emas', 'Utang', 'Rutin'];
 
-  String _walletName(String id) =>
-      widget.wallets.where((w) => w.id == id).firstOrNull?.name ?? '-';
+  String t(String k) => L10n.t(widget.lang, k);
+  String _walletName(String id) => widget.wallets.where((w) => w.id == id).firstOrNull?.name ?? '-';
 
   @override
   Widget build(BuildContext context) {
+    final tabs = [t('tab_budget'), t('tab_pocket'), t('tab_goal'), t('tab_gold'), t('tab_debt'), t('tab_recurring')];
     return Column(
       children: [
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: Row(
-            children: List.generate(_tabs.length, (i) {
-              return Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  label: Text(_tabs[i]),
-                  selected: _section == i,
-                  onSelected: (_) => setState(() => _section = i),
-                ),
-              );
-            }),
+            children: List.generate(tabs.length, (i) => Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(label: Text(tabs[i]), selected: _section == i, onSelected: (_) => setState(() => _section = i)),
+            )),
           ),
         ),
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 90),
-            children: _buildSection(),
-          ),
-        ),
+        Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 90), children: _buildSection())),
       ],
     );
   }
 
   List<Widget> _buildSection() {
     switch (_section) {
-      case 0:
-        return _buildBudgets();
-      case 1:
-        return _buildPockets();
-      case 2:
-        return _buildGoals();
-      case 3:
-        return _buildGold();
-      case 4:
-        return _buildDebts();
-      default:
-        return _buildRecurring();
+      case 0: return _buildBudgets();
+      case 1: return _buildPockets();
+      case 2: return _buildGoals();
+      case 3: return _buildGold();
+      case 4: return _buildDebts();
+      default: return _buildRecurring();
     }
   }
 
   Widget _topAction(String title, VoidCallback onAdd) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-            FilledButton.tonalIcon(onPressed: onAdd, icon: const Icon(Icons.add, size: 18), label: const Text('Tambah')),
-          ],
-        ),
+        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+          FilledButton.tonalIcon(onPressed: onAdd, icon: const Icon(Icons.add, size: 18), label: Text(t('add'))),
+        ]),
       );
 
   List<Widget> _buildBudgets() {
     final now = DateTime.now();
     final expenseCats = widget.categories.where((c) => c.type == 'expense').toList();
-    double spentFor(String catId) => widget.transactions.where((t) {
-          final dt = DateTime.parse(t.date).toLocal();
-          return t.type == 'expense' && t.categoryId == catId && dt.year == now.year && dt.month == now.month;
-        }).fold(0.0, (s, t) => s + t.amount);
+    double spentFor(String catId) => widget.transactions.where((tx) {
+          final dt = DateTime.parse(tx.date).toLocal();
+          return tx.type == 'expense' && tx.categoryId == catId && dt.year == now.year && dt.month == now.month;
+        }).fold(0.0, (s, tx) => s + tx.amount);
 
     return [
-      Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Text('Anggaran Bulan Ini', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-      ),
+      Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(t('budget_month'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600))),
       ...expenseCats.map((c) {
         final spent = spentFor(c.id), limit = c.budgetLimit;
         final ratio = limit > 0 ? (spent / limit).clamp(0.0, 1.0) : 0.0;
@@ -120,8 +100,7 @@ class _AssetsPageState extends State<AssetsPage> {
           child: ListTile(
             title: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               Text(c.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-              Text(limit <= 0 ? 'Bebas' : (spent > limit ? 'Melebihi!' : '${(ratio * 100).toStringAsFixed(0)}%'),
-                  style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
+              Text(limit <= 0 ? t('unlimited') : (spent > limit ? t('over_limit') : '${(ratio * 100).toStringAsFixed(0)}%'), style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
             ]),
             subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const SizedBox(height: 6),
@@ -137,81 +116,69 @@ class _AssetsPageState extends State<AssetsPage> {
   }
 
   List<Widget> _buildPockets() => [
-        _topAction('Kantong Dompet', _addPocket),
-        if (widget.pockets.isEmpty) _empty('Belum ada kantong anggaran.'),
-        ...widget.pockets.map((pk) => Card(
-              child: ListTile(
-                title: Text(pk.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: Text('${_walletName(pk.walletId)} • Jatah ${widget.money(pk.monthlyBudget)}'),
-                trailing: Text('Sisa ${widget.money(pk.currentBalance)}',
-                    style: TextStyle(fontWeight: FontWeight.bold, color: pk.currentBalance <= pk.lowThreshold ? Colors.red : Colors.teal)),
-              ),
-            )),
+        _topAction(t('tab_pocket'), _addPocket),
+        if (widget.pockets.isEmpty) _empty(t('empty_pocket')),
+        ...widget.pockets.map((pk) => Card(child: ListTile(
+          title: Text(pk.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+          subtitle: Text('${_walletName(pk.walletId)} • ${widget.money(pk.monthlyBudget)}'),
+          trailing: Text('${t('remaining')} ${widget.money(pk.currentBalance)}', style: TextStyle(fontWeight: FontWeight.bold, color: pk.currentBalance <= pk.lowThreshold ? Colors.red : Colors.teal)),
+        ))),
       ];
 
   List<Widget> _buildGoals() => [
-        _topAction('Target Tabungan', _addGoal),
-        if (widget.goals.isEmpty) _empty('Belum ada target tabungan.'),
+        _topAction(t('tab_goal'), _addGoal),
+        if (widget.goals.isEmpty) _empty(t('empty_goal')),
         ...widget.goals.map((g) {
           final ratio = g.targetAmount > 0 ? (g.savedAmount / g.targetAmount).clamp(0.0, 1.0) : 0.0;
-          return Card(
-            child: ListTile(
-              title: Text(g.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const SizedBox(height: 6),
-                LinearProgressIndicator(value: ratio, minHeight: 6, borderRadius: BorderRadius.circular(4)),
-                const SizedBox(height: 4),
-                Text('${widget.money(g.savedAmount)} / ${widget.money(g.targetAmount)} (${(ratio * 100).toStringAsFixed(0)}%)'),
-              ]),
-              trailing: IconButton(icon: const Icon(Icons.add_circle_outline), onPressed: () => _addGoalProgress(g)),
-            ),
-          );
+          return Card(child: ListTile(
+            title: Text(g.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+            subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const SizedBox(height: 6),
+              LinearProgressIndicator(value: ratio, minHeight: 6, borderRadius: BorderRadius.circular(4)),
+              const SizedBox(height: 4),
+              Text('${widget.money(g.savedAmount)} / ${widget.money(g.targetAmount)} (${(ratio * 100).toStringAsFixed(0)}%)'),
+            ]),
+            trailing: IconButton(icon: const Icon(Icons.add_circle_outline), onPressed: () => _addGoalProgress(g)),
+          ));
         }),
       ];
 
   List<Widget> _buildGold() => [
-        _topAction('Tabungan Emas', _addGold),
-        if (widget.gold.isEmpty) _empty('Belum ada catatan emas.'),
+        _topAction(t('tab_gold'), _addGold),
+        if (widget.gold.isEmpty) _empty(t('empty_gold')),
         ...widget.gold.map((au) {
           final profit = au.unrealizedProfit;
-          return Card(
-            child: ListTile(
-              leading: const CircleAvatar(backgroundColor: Color(0xFFFEF3C7), child: Icon(Icons.workspace_premium, color: Color(0xFFD97706))),
-              title: Text('${au.label} • ${au.grams} gr', style: const TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: Text('${widget.money(au.currentValue)} (${widget.money(au.currentPricePerGram)}/gr)'),
-              trailing: Text('${profit >= 0 ? '+' : ''}${widget.money(profit)}',
-                  style: TextStyle(fontWeight: FontWeight.bold, color: profit >= 0 ? Colors.green : Colors.red)),
-              onTap: () => _updateGold(au),
-            ),
-          );
+          return Card(child: ListTile(
+            leading: const CircleAvatar(backgroundColor: Color(0xFFFEF3C7), child: Icon(Icons.workspace_premium, color: Color(0xFFD97706))),
+            title: Text('${au.label} • ${au.grams} gr', style: const TextStyle(fontWeight: FontWeight.w600)),
+            subtitle: Text('${widget.money(au.currentValue)} (${widget.money(au.currentPricePerGram)}/gr)'),
+            trailing: Text('${profit >= 0 ? '+' : ''}${widget.money(profit)}', style: TextStyle(fontWeight: FontWeight.bold, color: profit >= 0 ? Colors.green : Colors.red)),
+            onTap: () => _updateGold(au),
+          ));
         }),
       ];
 
   List<Widget> _buildDebts() => [
-        _topAction('Utang & Piutang', _addDebt),
-        if (widget.debts.isEmpty) _empty('Tidak ada catatan utang atau piutang.'),
+        _topAction(t('tab_debt'), _addDebt),
+        if (widget.debts.isEmpty) _empty(t('empty_debt')),
         ...widget.debts.map((d) {
           final isDebt = d.kind == 'debt';
-          return Card(
-            child: ListTile(
-              title: Text('${isDebt ? "Utang" : "Piutang"}: ${d.personOrName}', style: const TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: Text('Sisa ${widget.money(d.remaining)} dari ${widget.money(d.totalAmount)}'),
-              trailing: d.remaining > 0 ? FilledButton.tonal(onPressed: () => _payDebt(d), child: const Text('Bayar')) : const Chip(label: Text('Lunas')),
-            ),
-          );
+          return Card(child: ListTile(
+            title: Text('${isDebt ? t('debt') : t('receivable')}: ${d.personOrName}', style: const TextStyle(fontWeight: FontWeight.w600)),
+            subtitle: Text('${t('remaining')} ${widget.money(d.remaining)} / ${widget.money(d.totalAmount)}'),
+            trailing: d.remaining > 0 ? FilledButton.tonal(onPressed: () => _payDebt(d), child: Text(t('pay'))) : Chip(label: Text(t('paid_off'))),
+          ));
         }),
       ];
 
   List<Widget> _buildRecurring() => [
-        _topAction('Transaksi Berulang', _addRecurring),
-        if (widget.recurring.isEmpty) _empty('Belum ada jadwal rutin.'),
-        ...widget.recurring.map((r) => Card(
-              child: ListTile(
-                title: Text(r.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: Text('${widget.money(r.amount)} / ${r.intervalDays} hari • Next: ${r.nextDueDate.substring(0, 10)}'),
-                trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () async { await DbHelper.instance.softDelete('recurring_rules', r.id); widget.onReload(); }),
-              ),
-            )),
+        _topAction(t('tab_recurring'), _addRecurring),
+        if (widget.recurring.isEmpty) _empty(t('empty_rec')),
+        ...widget.recurring.map((r) => Card(child: ListTile(
+          title: Text(r.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+          subtitle: Text('${widget.money(r.amount)} / ${r.intervalDays}d • ${r.nextDueDate.substring(0, 10)}'),
+          trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () async { await DbHelper.instance.softDelete('recurring_rules', r.id); widget.onReload(); }),
+        ))),
       ];
 
   Widget _empty(String msg) => Card(child: Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(msg))));
@@ -219,11 +186,11 @@ class _AssetsPageState extends State<AssetsPage> {
   Future<void> _editBudget(CategoryItem c) async {
     final ctrl = TextEditingController(text: c.budgetLimit.toStringAsFixed(0));
     await showDialog(context: context, builder: (ctx) => AlertDialog(
-      title: Text('Batas ${c.name}'),
-      content: TextField(controller: ctrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Batas Bulanan (Rp)')),
+      title: Text(c.name),
+      content: TextField(controller: ctrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('amount'))),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
-        FilledButton(onPressed: () async { await DbHelper.instance.upsertCategory(CategoryItem(id: c.id, name: c.name, type: c.type, budgetLimit: double.tryParse(ctrl.text) ?? 0, updatedAt: DateTime.now().toUtc().toIso8601String())); if (ctx.mounted) Navigator.pop(ctx); widget.onReload(); }, child: const Text('Simpan')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('cancel'))),
+        FilledButton(onPressed: () async { await DbHelper.instance.upsertCategory(CategoryItem(id: c.id, name: c.name, type: c.type, budgetLimit: double.tryParse(ctrl.text) ?? 0, updatedAt: DateTime.now().toUtc().toIso8601String())); if (ctx.mounted) Navigator.pop(ctx); widget.onReload(); }, child: Text(t('save'))),
       ],
     ));
   }
@@ -233,17 +200,17 @@ class _AssetsPageState extends State<AssetsPage> {
     final nCtrl = TextEditingController(), bCtrl = TextEditingController(text: '500000');
     String wId = widget.wallets.first.id;
     await showDialog(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
-      title: const Text('Tambah Kantong'),
+      title: Text(t('tab_pocket')),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        DropdownButtonFormField<String>(initialValue: wId, items: widget.wallets.map((w) => DropdownMenuItem(value: w.id, child: Text(w.name))).toList(), onChanged: (v) => setD(() => wId = v!), decoration: const InputDecoration(labelText: 'Dompet Induk')),
+        DropdownButtonFormField<String>(initialValue: wId, items: widget.wallets.map((w) => DropdownMenuItem(value: w.id, child: Text(w.name))).toList(), onChanged: (v) => setD(() => wId = v!), decoration: InputDecoration(labelText: t('wallet'))),
         const SizedBox(height: 8),
-        TextField(controller: nCtrl, decoration: const InputDecoration(labelText: 'Nama Kantong')),
+        TextField(controller: nCtrl, decoration: InputDecoration(labelText: t('note'))),
         const SizedBox(height: 8),
-        TextField(controller: bCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Alokasi Bulanan')),
+        TextField(controller: bCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('amount'))),
       ]),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
-        FilledButton(onPressed: () async { if (nCtrl.text.trim().isEmpty) return; await DbHelper.instance.upsertPocket(Pocket(id: _uuid.v4(), walletId: wId, name: nCtrl.text.trim(), monthlyBudget: double.tryParse(bCtrl.text) ?? 0, updatedAt: DateTime.now().toUtc().toIso8601String())); if (ctx.mounted) Navigator.pop(ctx); widget.onReload(); }, child: const Text('Simpan')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('cancel'))),
+        FilledButton(onPressed: () async { if (nCtrl.text.trim().isEmpty) return; await DbHelper.instance.upsertPocket(Pocket(id: _uuid.v4(), walletId: wId, name: nCtrl.text.trim(), monthlyBudget: double.tryParse(bCtrl.text) ?? 0, updatedAt: DateTime.now().toUtc().toIso8601String())); if (ctx.mounted) Navigator.pop(ctx); widget.onReload(); }, child: Text(t('save'))),
       ],
     )));
   }
@@ -251,15 +218,15 @@ class _AssetsPageState extends State<AssetsPage> {
   Future<void> _addGoal() async {
     final nCtrl = TextEditingController(), tCtrl = TextEditingController();
     await showDialog(context: context, builder: (ctx) => AlertDialog(
-      title: const Text('Tambah Target Tabungan'),
+      title: Text(t('tab_goal')),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: nCtrl, decoration: const InputDecoration(labelText: 'Nama Target')),
+        TextField(controller: nCtrl, decoration: InputDecoration(labelText: t('note'))),
         const SizedBox(height: 8),
-        TextField(controller: tCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Target Nominal (Rp)')),
+        TextField(controller: tCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('amount'))),
       ]),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
-        FilledButton(onPressed: () async { final t = double.tryParse(tCtrl.text) ?? 0; if (nCtrl.text.trim().isEmpty || t <= 0) return; await DbHelper.instance.upsertGoal(SavingsGoal(id: _uuid.v4(), name: nCtrl.text.trim(), targetAmount: t, deadline: '', updatedAt: DateTime.now().toUtc().toIso8601String())); if (ctx.mounted) Navigator.pop(ctx); widget.onReload(); }, child: const Text('Simpan')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('cancel'))),
+        FilledButton(onPressed: () async { final tgt = double.tryParse(tCtrl.text) ?? 0; if (nCtrl.text.trim().isEmpty || tgt <= 0) return; await DbHelper.instance.upsertGoal(SavingsGoal(id: _uuid.v4(), name: nCtrl.text.trim(), targetAmount: tgt, deadline: '', updatedAt: DateTime.now().toUtc().toIso8601String())); if (ctx.mounted) Navigator.pop(ctx); widget.onReload(); }, child: Text(t('save'))),
       ],
     ));
   }
@@ -267,31 +234,31 @@ class _AssetsPageState extends State<AssetsPage> {
   Future<void> _addGoalProgress(SavingsGoal g) async {
     final ctrl = TextEditingController();
     await showDialog(context: context, builder: (ctx) => AlertDialog(
-      title: Text('Setor: ${g.name}'),
-      content: TextField(controller: ctrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Nominal Setoran (Rp)')),
+      title: Text(g.name),
+      content: TextField(controller: ctrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('amount'))),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
-        FilledButton(onPressed: () async { final a = double.tryParse(ctrl.text) ?? 0; if (a <= 0) return; await DbHelper.instance.upsertGoal(SavingsGoal(id: g.id, name: g.name, targetAmount: g.targetAmount, savedAmount: g.savedAmount + a, deadline: g.deadline, updatedAt: DateTime.now().toUtc().toIso8601String())); if (ctx.mounted) Navigator.pop(ctx); widget.onReload(); }, child: const Text('Tambah')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('cancel'))),
+        FilledButton(onPressed: () async { final a = double.tryParse(ctrl.text) ?? 0; if (a <= 0) return; await DbHelper.instance.upsertGoal(SavingsGoal(id: g.id, name: g.name, targetAmount: g.targetAmount, savedAmount: g.savedAmount + a, deadline: g.deadline, updatedAt: DateTime.now().toUtc().toIso8601String())); if (ctx.mounted) Navigator.pop(ctx); widget.onReload(); }, child: Text(t('add'))),
       ],
     ));
   }
 
   Future<void> _addGold() async {
-    final lCtrl = TextEditingController(text: 'Emas Antam'), gCtrl = TextEditingController(text: '1'), bCtrl = TextEditingController(text: '1500000'), cCtrl = TextEditingController(text: '1550000');
+    final lCtrl = TextEditingController(text: 'Antam'), gCtrl = TextEditingController(text: '1'), bCtrl = TextEditingController(text: '1500000'), cCtrl = TextEditingController(text: '1550000');
     await showDialog(context: context, builder: (ctx) => AlertDialog(
-      title: const Text('Tambah Aset Emas'),
+      title: Text(t('tab_gold')),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: lCtrl, decoration: const InputDecoration(labelText: 'Label')),
+        TextField(controller: lCtrl, decoration: InputDecoration(labelText: t('note'))),
         const SizedBox(height: 8),
-        TextField(controller: gCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Berat (gram)')),
+        TextField(controller: gCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'gram')),
         const SizedBox(height: 8),
-        TextField(controller: bCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Harga Beli / gram')),
+        TextField(controller: bCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: '${t('amount')} (Buy)')),
         const SizedBox(height: 8),
-        TextField(controller: cCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Harga Pasar / gram')),
+        TextField(controller: cCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: '${t('amount')} (Now)')),
       ]),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
-        FilledButton(onPressed: () async { await DbHelper.instance.upsertGold(GoldHolding(id: _uuid.v4(), label: lCtrl.text.trim(), grams: double.tryParse(gCtrl.text) ?? 0, buyPricePerGram: double.tryParse(bCtrl.text) ?? 0, currentPricePerGram: double.tryParse(cCtrl.text) ?? 0, updatedAt: DateTime.now().toUtc().toIso8601String())); if (ctx.mounted) Navigator.pop(ctx); widget.onReload(); }, child: const Text('Simpan')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('cancel'))),
+        FilledButton(onPressed: () async { await DbHelper.instance.upsertGold(GoldHolding(id: _uuid.v4(), label: lCtrl.text.trim(), grams: double.tryParse(gCtrl.text) ?? 0, buyPricePerGram: double.tryParse(bCtrl.text) ?? 0, currentPricePerGram: double.tryParse(cCtrl.text) ?? 0, updatedAt: DateTime.now().toUtc().toIso8601String())); if (ctx.mounted) Navigator.pop(ctx); widget.onReload(); }, child: Text(t('save'))),
       ],
     ));
   }
@@ -299,11 +266,11 @@ class _AssetsPageState extends State<AssetsPage> {
   Future<void> _updateGold(GoldHolding au) async {
     final ctrl = TextEditingController(text: au.currentPricePerGram.toStringAsFixed(0));
     await showDialog(context: context, builder: (ctx) => AlertDialog(
-      title: Text('Harga Terbaru: ${au.label}'),
-      content: TextField(controller: ctrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Harga Pasar / gram')),
+      title: Text(au.label),
+      content: TextField(controller: ctrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('amount'))),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
-        FilledButton(onPressed: () async { await DbHelper.instance.upsertGold(GoldHolding(id: au.id, label: au.label, grams: au.grams, buyPricePerGram: au.buyPricePerGram, currentPricePerGram: double.tryParse(ctrl.text) ?? au.currentPricePerGram, updatedAt: DateTime.now().toUtc().toIso8601String())); if (ctx.mounted) Navigator.pop(ctx); widget.onReload(); }, child: const Text('Update')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('cancel'))),
+        FilledButton(onPressed: () async { await DbHelper.instance.upsertGold(GoldHolding(id: au.id, label: au.label, grams: au.grams, buyPricePerGram: au.buyPricePerGram, currentPricePerGram: double.tryParse(ctrl.text) ?? au.currentPricePerGram, updatedAt: DateTime.now().toUtc().toIso8601String())); if (ctx.mounted) Navigator.pop(ctx); widget.onReload(); }, child: Text(t('save'))),
       ],
     ));
   }
@@ -312,17 +279,17 @@ class _AssetsPageState extends State<AssetsPage> {
     final nCtrl = TextEditingController(), aCtrl = TextEditingController();
     String kind = 'debt';
     await showDialog(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
-      title: const Text('Tambah Utang / Piutang'),
+      title: Text(t('tab_debt')),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        SegmentedButton<String>(segments: const [ButtonSegment(value: 'debt', label: Text('Utang')), ButtonSegment(value: 'receivable', label: Text('Piutang'))], selected: {kind}, onSelectionChanged: (s) => setD(() => kind = s.first)),
+        SegmentedButton<String>(segments: [ButtonSegment(value: 'debt', label: Text(t('debt'))), ButtonSegment(value: 'receivable', label: Text(t('receivable')))], selected: {kind}, onSelectionChanged: (s) => setD(() => kind = s.first)),
         const SizedBox(height: 8),
-        TextField(controller: nCtrl, decoration: const InputDecoration(labelText: 'Nama Orang / Cicilan')),
+        TextField(controller: nCtrl, decoration: InputDecoration(labelText: t('note'))),
         const SizedBox(height: 8),
-        TextField(controller: aCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Total Nominal (Rp)')),
+        TextField(controller: aCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('amount'))),
       ]),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
-        FilledButton(onPressed: () async { final a = double.tryParse(aCtrl.text) ?? 0; if (nCtrl.text.trim().isEmpty || a <= 0) return; await DbHelper.instance.upsertDebt(DebtItem(id: _uuid.v4(), personOrName: nCtrl.text.trim(), kind: kind, totalAmount: a, dueDate: '', updatedAt: DateTime.now().toUtc().toIso8601String())); if (ctx.mounted) Navigator.pop(ctx); widget.onReload(); }, child: const Text('Simpan')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('cancel'))),
+        FilledButton(onPressed: () async { final a = double.tryParse(aCtrl.text) ?? 0; if (nCtrl.text.trim().isEmpty || a <= 0) return; await DbHelper.instance.upsertDebt(DebtItem(id: _uuid.v4(), personOrName: nCtrl.text.trim(), kind: kind, totalAmount: a, dueDate: '', updatedAt: DateTime.now().toUtc().toIso8601String())); if (ctx.mounted) Navigator.pop(ctx); widget.onReload(); }, child: Text(t('save'))),
       ],
     )));
   }
@@ -330,11 +297,11 @@ class _AssetsPageState extends State<AssetsPage> {
   Future<void> _payDebt(DebtItem d) async {
     final ctrl = TextEditingController(text: d.remaining.toStringAsFixed(0));
     await showDialog(context: context, builder: (ctx) => AlertDialog(
-      title: Text('Bayar: ${d.personOrName}'),
-      content: TextField(controller: ctrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Nominal Pembayaran (Rp)')),
+      title: Text(d.personOrName),
+      content: TextField(controller: ctrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('amount'))),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
-        FilledButton(onPressed: () async { final p = double.tryParse(ctrl.text) ?? 0; if (p <= 0) return; await DbHelper.instance.upsertDebt(DebtItem(id: d.id, personOrName: d.personOrName, kind: d.kind, totalAmount: d.totalAmount, paidAmount: d.paidAmount + p, dueDate: d.dueDate, note: d.note, updatedAt: DateTime.now().toUtc().toIso8601String())); if (ctx.mounted) Navigator.pop(ctx); widget.onReload(); }, child: const Text('Simpan')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('cancel'))),
+        FilledButton(onPressed: () async { final p = double.tryParse(ctrl.text) ?? 0; if (p <= 0) return; await DbHelper.instance.upsertDebt(DebtItem(id: d.id, personOrName: d.personOrName, kind: d.kind, totalAmount: d.totalAmount, paidAmount: d.paidAmount + p, dueDate: d.dueDate, note: d.note, updatedAt: DateTime.now().toUtc().toIso8601String())); if (ctx.mounted) Navigator.pop(ctx); widget.onReload(); }, child: Text(t('save'))),
       ],
     ));
   }
@@ -345,19 +312,19 @@ class _AssetsPageState extends State<AssetsPage> {
     String type = 'expense';
     String? catId = widget.categories.where((c) => c.type == 'expense').firstOrNull?.id;
     await showDialog(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
-      title: const Text('Tambah Jadwal Rutin'),
+      title: Text(t('tab_recurring')),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        SegmentedButton<String>(segments: const [ButtonSegment(value: 'expense', label: Text('Keluar')), ButtonSegment(value: 'income', label: Text('Masuk'))], selected: {type}, onSelectionChanged: (s) => setD(() { type = s.first; catId = widget.categories.where((c) => c.type == type).firstOrNull?.id; })),
+        SegmentedButton<String>(segments: [ButtonSegment(value: 'expense', label: Text(t('out_short'))), ButtonSegment(value: 'income', label: Text(t('in_short')))], selected: {type}, onSelectionChanged: (s) => setD(() { type = s.first; catId = widget.categories.where((c) => c.type == type).firstOrNull?.id; })),
         const SizedBox(height: 8),
-        TextField(controller: tCtrl, decoration: const InputDecoration(labelText: 'Nama (Gaji / Internet)')),
+        TextField(controller: tCtrl, decoration: InputDecoration(labelText: t('note'))),
         const SizedBox(height: 8),
-        TextField(controller: aCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Nominal (Rp)')),
+        TextField(controller: aCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('amount'))),
         const SizedBox(height: 8),
-        TextField(controller: dCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Ulangi tiap (hari)')),
+        TextField(controller: dCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Days')),
       ]),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
-        FilledButton(onPressed: () async { final a = double.tryParse(aCtrl.text) ?? 0; if (tCtrl.text.trim().isEmpty || a <= 0) return; final days = int.tryParse(dCtrl.text) ?? 30; await DbHelper.instance.upsertRecurring(RecurringRule(id: _uuid.v4(), title: tCtrl.text.trim(), type: type, walletId: widget.wallets.first.id, categoryId: catId, amount: a, intervalDays: days, nextDueDate: DateTime.now().toUtc().add(Duration(days: days)).toIso8601String(), updatedAt: DateTime.now().toUtc().toIso8601String())); if (ctx.mounted) Navigator.pop(ctx); widget.onReload(); }, child: const Text('Simpan')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('cancel'))),
+        FilledButton(onPressed: () async { final a = double.tryParse(aCtrl.text) ?? 0; if (tCtrl.text.trim().isEmpty || a <= 0) return; final days = int.tryParse(dCtrl.text) ?? 30; await DbHelper.instance.upsertRecurring(RecurringRule(id: _uuid.v4(), title: tCtrl.text.trim(), type: type, walletId: widget.wallets.first.id, categoryId: catId, amount: a, intervalDays: days, nextDueDate: DateTime.now().toUtc().add(Duration(days: days)).toIso8601String(), updatedAt: DateTime.now().toUtc().toIso8601String())); if (ctx.mounted) Navigator.pop(ctx); widget.onReload(); }, child: Text(t('save'))),
       ],
     )));
   }

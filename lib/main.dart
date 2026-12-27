@@ -12,23 +12,27 @@ import 'pages/lock_screen.dart';
 import 'pages/settings_page.dart';
 import 'services/auth_service.dart';
 import 'services/self_host_server.dart';
+import 'utils/app_strings.dart';
 import 'utils/quick_parser.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await DbHelper.instance.database;
   await DbHelper.instance.processDueRecurringRules();
-  runApp(const DompetMeApp());
+  final savedLang = await DbHelper.instance.getSetting('app_lang') ?? 'id';
+  runApp(DompetMeApp(initialLang: savedLang));
 }
 
 class DompetMeApp extends StatefulWidget {
-  const DompetMeApp({super.key});
+  final String initialLang;
+  const DompetMeApp({super.key, required this.initialLang});
   @override
   State<DompetMeApp> createState() => _DompetMeAppState();
 }
 
 class _DompetMeAppState extends State<DompetMeApp> {
   ThemeMode _themeMode = ThemeMode.system;
+  late String _lang = widget.initialLang;
 
   ThemeData _buildTheme(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
@@ -41,10 +45,7 @@ class _DompetMeAppState extends State<DompetMeApp> {
         elevation: 0,
         margin: const EdgeInsets.only(bottom: 8),
         color: isDark ? const Color(0xFF131B24) : Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.45)),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.45))),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -63,8 +64,17 @@ class _DompetMeAppState extends State<DompetMeApp> {
       theme: _buildTheme(Brightness.light),
       darkTheme: _buildTheme(Brightness.dark),
       themeMode: _themeMode,
+      builder: (ctx, child) => Directionality(
+        textDirection: _lang == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+        child: child ?? const SizedBox.shrink(),
+      ),
       home: HomeShell(
         themeMode: _themeMode,
+        lang: _lang,
+        onChangeLang: (code) async {
+          await DbHelper.instance.setSetting('app_lang', code);
+          setState(() => _lang = code);
+        },
         onToggleTheme: () => setState(() => _themeMode = _themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark),
       ),
     );
@@ -73,8 +83,11 @@ class _DompetMeAppState extends State<DompetMeApp> {
 
 class HomeShell extends StatefulWidget {
   final ThemeMode themeMode;
+  final String lang;
+  final ValueChanged<String> onChangeLang;
   final VoidCallback onToggleTheme;
-  const HomeShell({super.key, required this.themeMode, required this.onToggleTheme});
+
+  const HomeShell({super.key, required this.themeMode, required this.lang, required this.onChangeLang, required this.onToggleTheme});
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -82,9 +95,7 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _tabIndex = 0;
-  bool _privacyMode = false;
-  bool _loading = true;
-  bool _locked = false;
+  bool _privacyMode = false, _loading = true, _locked = false;
   UserAccount? _account;
 
   List<Wallet> _wallets = [];
@@ -96,11 +107,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   List<GoldHolding> _gold = [];
   List<RecurringRule> _recurring = [];
 
-  String _searchQuery = '';
-  String _filterType = 'all';
+  String _searchQuery = '', _filterType = 'all';
   final _quickCtrl = TextEditingController();
   final _fmt = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
   final _uuid = const Uuid();
+
+  String t(String k) => L10n.t(widget.lang, k);
 
   @override
   void initState() {
@@ -109,7 +121,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     _initLockAndData();
   }
 
-  
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -119,9 +130,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) async {
     if (state == AppLifecycleState.paused && !AuthService.instance.isPromptOpen) {
-      if (await AuthService.instance.isLockEnabled() && mounted) {
-        setState(() => _locked = true);
-      }
+      if (await AuthService.instance.isLockEnabled() && mounted) setState(() => _locked = true);
     }
   }
 
@@ -136,7 +145,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final w = await DbHelper.instance.getWallets();
     final pk = await DbHelper.instance.getPockets();
     final c = await DbHelper.instance.getCategories();
-    final t = await DbHelper.instance.getTransactions();
+    final tx = await DbHelper.instance.getTransactions();
     final g = await DbHelper.instance.getGoals();
     final d = await DbHelper.instance.getDebts();
     final au = await DbHelper.instance.getGoldHoldings();
@@ -144,7 +153,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final acc = await AuthService.instance.getSavedAccount();
     if (!mounted) return;
     setState(() {
-      _wallets = w; _pockets = pk; _categories = c; _transactions = t;
+      _wallets = w; _pockets = pk; _categories = c; _transactions = tx;
       _goals = g; _debts = d; _gold = au; _recurring = r; _account = acc; _loading = false;
     });
   }
@@ -158,20 +167,20 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   double _monthlyTotal(String type) {
     final now = DateTime.now();
-    return _transactions.where((t) {
-      final dt = DateTime.parse(t.date).toLocal();
-      return t.type == type && dt.year == now.year && dt.month == now.month;
-    }).fold(0.0, (s, t) => s + t.amount);
+    return _transactions.where((tx) {
+      final dt = DateTime.parse(tx.date).toLocal();
+      return tx.type == type && dt.year == now.year && dt.month == now.month;
+    }).fold(0.0, (s, tx) => s + tx.amount);
   }
 
   String _walletName(String? id) => _wallets.where((w) => w.id == id).firstOrNull?.name ?? '-';
-  String _categoryName(String? id) => _categories.where((c) => c.id == id).firstOrNull?.name ?? 'Tanpa Kategori';
+  String _categoryName(String? id) => _categories.where((c) => c.id == id).firstOrNull?.name ?? t('category');
 
   Future<void> _submitQuickEntry() async {
     if (_wallets.isEmpty) return;
     final parsed = QuickParser.parse(_quickCtrl.text, _categories);
     if (parsed == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Contoh: "kopi 25rb" atau "gaji 8jt"')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('quick_example'))));
       return;
     }
     final now = DateTime.now().toUtc().toIso8601String();
@@ -181,18 +190,18 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     ));
     _quickCtrl.clear();
     await _reloadData();
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Tercatat: ${parsed.note}')));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${t('saved_msg')}: ${parsed.note}')));
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_locked) return LockScreen(onUnlocked: () => setState(() => _locked = false));
+    if (_locked) return LockScreen(lang: widget.lang, onUnlocked: () => setState(() => _locked = false));
     final isDesktop = MediaQuery.of(context).size.width >= 800;
     final pages = [
       _buildDashboard(),
       _buildTransactionsPage(),
-      AssetsPage(wallets: _wallets, pockets: _pockets, categories: _categories, transactions: _transactions, goals: _goals, debts: _debts, gold: _gold, recurring: _recurring, money: _money, onReload: _reloadData),
-      SettingsPage(wallets: _wallets, money: _money, onReload: _reloadData, onServerChanged: () => setState(() {}), onLockNow: () => setState(() => _locked = true)),
+      AssetsPage(lang: widget.lang, wallets: _wallets, pockets: _pockets, categories: _categories, transactions: _transactions, goals: _goals, debts: _debts, gold: _gold, recurring: _recurring, money: _money, onReload: _reloadData),
+      SettingsPage(lang: widget.lang, onChangeLang: widget.onChangeLang, wallets: _wallets, money: _money, onReload: _reloadData, onServerChanged: () => setState(() {}), onLockNow: () => setState(() => _locked = true)),
     ];
 
     return Scaffold(
@@ -202,11 +211,14 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         title: Row(children: [
           ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.asset('assets/icon.png', width: 28, height: 28)),
           const SizedBox(width: 10),
-          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('DompetMe', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)), if (_account != null) Text(_account!.email, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11))]),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('DompetMe', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+            if (_account != null) Text(_account!.email, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11)),
+          ]),
         ]),
         actions: [
-          if (SelfHostServer.instance.isRunning)
-            const Padding(padding: EdgeInsets.only(right: 4), child: Icon(Icons.circle, size: 10, color: Colors.green)),
+          if (SelfHostServer.instance.isRunning) const Padding(padding: EdgeInsets.only(right: 4), child: Icon(Icons.circle, size: 10, color: Colors.green)),
+          IconButton(tooltip: t('language'), icon: const Icon(Icons.language), onPressed: () => L10n.showPicker(context, widget.lang, widget.onChangeLang)),
           IconButton(icon: Icon(_privacyMode ? Icons.visibility_off_outlined : Icons.visibility_outlined), onPressed: () => setState(() => _privacyMode = !_privacyMode)),
           IconButton(icon: Icon(widget.themeMode == ThemeMode.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined), onPressed: widget.onToggleTheme),
           const SizedBox(width: 4),
@@ -220,20 +232,17 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   selectedIndex: _tabIndex,
                   onDestinationSelected: (i) => setState(() => _tabIndex = i),
                   labelType: NavigationRailLabelType.all,
-                  destinations: const [
-                    NavigationRailDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: Text('Beranda')),
-                    NavigationRailDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: Text('Transaksi')),
-                    NavigationRailDestination(icon: Icon(Icons.savings_outlined), selectedIcon: Icon(Icons.savings), label: Text('Aset')),
-                    NavigationRailDestination(icon: Icon(Icons.tune_outlined), selectedIcon: Icon(Icons.tune), label: Text('Pengaturan')),
+                  destinations: [
+                    NavigationRailDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home), label: Text(t('home'))),
+                    NavigationRailDestination(icon: const Icon(Icons.receipt_long_outlined), selectedIcon: const Icon(Icons.receipt_long), label: Text(t('transactions'))),
+                    NavigationRailDestination(icon: const Icon(Icons.savings_outlined), selectedIcon: const Icon(Icons.savings), label: Text(t('assets'))),
+                    NavigationRailDestination(icon: const Icon(Icons.tune_outlined), selectedIcon: const Icon(Icons.tune), label: Text(t('settings'))),
                   ],
                 ),
               Expanded(
                 child: Align(
                   alignment: Alignment.topCenter,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 900),
-                    child: pages[_tabIndex],
-                  ),
+                  child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 900), child: pages[_tabIndex]),
                 ),
               ),
             ]),
@@ -242,14 +251,14 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           : NavigationBar(
               selectedIndex: _tabIndex,
               onDestinationSelected: (i) => setState(() => _tabIndex = i),
-              destinations: const [
-                NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Beranda'),
-                NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'Transaksi'),
-                NavigationDestination(icon: Icon(Icons.savings_outlined), selectedIcon: Icon(Icons.savings), label: 'Aset'),
-                NavigationDestination(icon: Icon(Icons.tune_outlined), selectedIcon: Icon(Icons.tune), label: 'Pengaturan'),
+              destinations: [
+                NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home), label: t('home')),
+                NavigationDestination(icon: const Icon(Icons.receipt_long_outlined), selectedIcon: const Icon(Icons.receipt_long), label: t('transactions')),
+                NavigationDestination(icon: const Icon(Icons.savings_outlined), selectedIcon: const Icon(Icons.savings), label: t('assets')),
+                NavigationDestination(icon: const Icon(Icons.tune_outlined), selectedIcon: const Icon(Icons.tune), label: t('settings')),
               ],
             ),
-      floatingActionButton: FloatingActionButton.extended(onPressed: _showAddTransactionSheet, icon: const Icon(Icons.add), label: const Text('Catat')),
+      floatingActionButton: FloatingActionButton.extended(onPressed: _showAddTransactionSheet, icon: const Icon(Icons.add), label: Text(t('record'))),
     );
   }
 
@@ -263,21 +272,19 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFF113534)
-                  : const Color(0xFF0F766E),
+              color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF113534) : const Color(0xFF0F766E),
               border: Border.all(color: const Color(0xFF14B8A6).withValues(alpha: 0.35)),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Kekayaan Bersih', style: TextStyle(color: Colors.white70, fontSize: 13)),
+              Text(t('net_worth'), style: const TextStyle(color: Colors.white70, fontSize: 13)),
               const SizedBox(height: 4),
               Text(_money(_netWorth), style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold)),
               const SizedBox(height: 16),
               Row(children: [
-                Expanded(child: _heroStat('Pemasukan', _monthlyTotal('income'), Icons.south_west)),
+                Expanded(child: _heroStat(t('income'), _monthlyTotal('income'), Icons.south_west)),
                 const SizedBox(width: 10),
-                Expanded(child: _heroStat('Pengeluaran', _monthlyTotal('expense'), Icons.north_east)),
+                Expanded(child: _heroStat(t('expense'), _monthlyTotal('expense'), Icons.north_east)),
               ]),
             ]),
           ),
@@ -288,28 +295,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               child: Row(children: [
                 const Icon(Icons.bolt, color: Colors.amber, size: 20),
                 const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    controller: _quickCtrl,
-                    decoration: const InputDecoration(hintText: 'Catat cepat: "kopi 25rb" atau "gaji 8jt"', filled: false, border: InputBorder.none),
-                    onSubmitted: (_) => _submitQuickEntry(),
-                  ),
-                ),
+                Expanded(child: TextField(controller: _quickCtrl, decoration: InputDecoration(hintText: t('quick_hint'), filled: false, border: InputBorder.none), onSubmitted: (_) => _submitQuickEntry())),
                 IconButton.filledTonal(onPressed: _submitQuickEntry, icon: const Icon(Icons.send, size: 18)),
               ]),
             ),
           ),
           if (lowPockets.isNotEmpty)
-            Card(
-              color: Colors.orange.withValues(alpha: 0.12),
-              child: ListTile(
-                dense: true,
-                leading: const Icon(Icons.warning_amber_rounded, color: Colors.orange),
-                title: Text('Kantong menipis: ${lowPockets.map((e) => e.name).join(', ')}'),
-              ),
-            ),
+            Card(color: Colors.orange.withValues(alpha: 0.12), child: ListTile(dense: true, leading: const Icon(Icons.warning_amber_rounded, color: Colors.orange), title: Text('${t('low_pockets')}: ${lowPockets.map((e) => e.name).join(', ')}'))),
           const SizedBox(height: 14),
-          Text('Dompet', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+          Text(t('wallets'), style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
           SizedBox(
             height: 86,
@@ -319,33 +313,17 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               separatorBuilder: (_, _) => const SizedBox(width: 10),
               itemBuilder: (_, i) {
                 final w = _wallets[i];
-                return SizedBox(
-                  width: 165,
-                  child: Card(
-                    margin: EdgeInsets.zero,
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                        Row(children: [
-                          CircleAvatar(radius: 5, backgroundColor: Color(w.colorValue)),
-                          const SizedBox(width: 6),
-                          Expanded(child: Text(w.name, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12))),
-                        ]),
-                        Text(_money(w.currentBalance), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                      ]),
-                    ),
-                  ),
-                );
+                return SizedBox(width: 165, child: Card(margin: EdgeInsets.zero, child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  Row(children: [CircleAvatar(radius: 5, backgroundColor: Color(w.colorValue)), const SizedBox(width: 6), Expanded(child: Text(w.name, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)))]),
+                  Text(_money(w.currentBalance), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                ]))));
               },
             ),
           ),
           const SizedBox(height: 18),
-          Text('Transaksi Terbaru', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+          Text(t('recent_tx'), style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
-          if (_transactions.isEmpty)
-            const Card(child: Padding(padding: EdgeInsets.all(24), child: Center(child: Text('Belum ada transaksi.'))))
-          else
-            ..._transactions.take(6).map(_txTile),
+          if (_transactions.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(t('no_tx'))))) else ..._transactions.take(6).map(_txTile),
         ],
       ),
     );
@@ -364,33 +342,33 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         ]),
       );
 
-  Widget _txTile(TransactionItem t) {
-    final isInc = t.type == 'income', isTrf = t.type == 'transfer';
+  Widget _txTile(TransactionItem tx) {
+    final isInc = tx.type == 'income', isTrf = tx.type == 'transfer';
     final color = isInc ? Colors.teal : (isTrf ? Colors.blue : Colors.redAccent);
     final prefix = isInc ? '+' : (isTrf ? '⇄ ' : '-');
-    final title = isTrf ? '${_walletName(t.walletId)} → ${_walletName(t.toWalletId)}' : _categoryName(t.categoryId);
-    final dateStr = DateFormat('dd MMM, HH:mm').format(DateTime.parse(t.date).toLocal());
+    final title = isTrf ? '${_walletName(tx.walletId)} → ${_walletName(tx.toWalletId)}' : _categoryName(tx.categoryId);
+    final dateStr = DateFormat('dd MMM, HH:mm').format(DateTime.parse(tx.date).toLocal());
 
     return Card(
       child: ListTile(
         leading: CircleAvatar(backgroundColor: color.withValues(alpha: 0.12), child: Icon(isInc ? Icons.south_west : (isTrf ? Icons.swap_horiz : Icons.north_east), color: color, size: 18)),
-        title: Text(t.note.isNotEmpty ? t.note : title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text('$title • ${_walletName(t.walletId)} • $dateStr', maxLines: 1, overflow: TextOverflow.ellipsis),
-        trailing: Text('$prefix${_money(t.amount)}', style: TextStyle(fontWeight: FontWeight.bold, color: color)),
+        title: Text(tx.note.isNotEmpty ? tx.note : title, style: const TextStyle(fontWeight: FontWeight.w600)),
+        subtitle: Text('$title • ${_walletName(tx.walletId)} • $dateStr', maxLines: 1, overflow: TextOverflow.ellipsis),
+        trailing: Text('$prefix${_money(tx.amount)}', style: TextStyle(fontWeight: FontWeight.bold, color: color)),
         onLongPress: () async {
-          final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(title: const Text('Hapus transaksi?'), actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')), FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Hapus'))]));
-          if (ok == true) { await DbHelper.instance.softDelete('transactions', t.id); _reloadData(); }
+          final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(title: Text(t('delete_tx_q')), actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('cancel'))), FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(t('delete')))]));
+          if (ok == true) { await DbHelper.instance.softDelete('transactions', tx.id); _reloadData(); }
         },
       ),
     );
   }
 
   Widget _buildTransactionsPage() {
-    final filtered = _transactions.where((t) {
-      if (_filterType != 'all' && t.type != _filterType) return false;
+    final filtered = _transactions.where((tx) {
+      if (_filterType != 'all' && tx.type != _filterType) return false;
       if (_searchQuery.isNotEmpty) {
         final q = _searchQuery.toLowerCase();
-        if (!t.note.toLowerCase().contains(q) && !_categoryName(t.categoryId).toLowerCase().contains(q)) return false;
+        if (!tx.note.toLowerCase().contains(q) && !_categoryName(tx.categoryId).toLowerCase().contains(q)) return false;
       }
       return true;
     }).toList();
@@ -400,13 +378,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
         child: Column(children: [
           Row(children: [
-            Expanded(child: TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Cari transaksi...'), onChanged: (v) => setState(() => _searchQuery = v))),
+            Expanded(child: TextField(decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: t('search_tx')), onChanged: (v) => setState(() => _searchQuery = v))),
             const SizedBox(width: 8),
-            IconButton.filledTonal(tooltip: 'Ekspor CSV', icon: const Icon(Icons.table_view), onPressed: _exportCsv),
+            IconButton.filledTonal(icon: const Icon(Icons.table_view), onPressed: _exportCsv),
           ]),
           const SizedBox(height: 8),
           SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
-            for (final e in const {'all': 'Semua', 'expense': 'Keluar', 'income': 'Masuk', 'transfer': 'Transfer'}.entries)
+            for (final e in {'all': t('all'), 'expense': t('out_short'), 'income': t('in_short'), 'transfer': t('transfer')}.entries)
               Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(label: Text(e.value), selected: _filterType == e.key, onSelected: (_) => setState(() => _filterType = e.key))),
           ])),
         ]),
@@ -417,13 +395,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   Future<void> _exportCsv() async {
     final buf = StringBuffer('Tanggal,Tipe,Dompet,Kategori,Nominal,BiayaAdmin,Catatan\n');
-    for (final t in _transactions) {
-      buf.writeln('${t.date},${t.type},"${_walletName(t.walletId)}","${_categoryName(t.categoryId)}",${t.amount},${t.adminFee},"${t.note.replaceAll('"', '""')}"');
+    for (final tx in _transactions) {
+      buf.writeln('${tx.date},${tx.type},"${_walletName(tx.walletId)}","${_categoryName(tx.categoryId)}",${tx.amount},${tx.adminFee},"${tx.note.replaceAll('"', '""')}"');
     }
     final dir = await getApplicationDocumentsDirectory();
     final file = File(p.join(dir.path, 'dompetme_export_${DateTime.now().millisecondsSinceEpoch}.csv'));
     await file.writeAsString(buf.toString());
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('CSV diekspor: ${file.path}')));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${t('csv_exported')}: ${file.path}')));
   }
 
   Future<void> _showAddTransactionSheet() async {
@@ -441,24 +419,24 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       return Padding(
         padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(ctx).viewInsets.bottom + 16),
         child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          SegmentedButton<String>(segments: const [ButtonSegment(value: 'expense', label: Text('Keluar')), ButtonSegment(value: 'income', label: Text('Masuk')), ButtonSegment(value: 'transfer', label: Text('Transfer'))], selected: {txType}, onSelectionChanged: (s) => setSheet(() => txType = s.first)),
+          SegmentedButton<String>(segments: [ButtonSegment(value: 'expense', label: Text(t('out_short'))), ButtonSegment(value: 'income', label: Text(t('in_short'))), ButtonSegment(value: 'transfer', label: Text(t('transfer')))], selected: {txType}, onSelectionChanged: (s) => setSheet(() => txType = s.first)),
           const SizedBox(height: 12),
-          TextField(controller: amountCtrl, keyboardType: TextInputType.number, autofocus: true, decoration: const InputDecoration(labelText: 'Nominal (Rp)')),
+          TextField(controller: amountCtrl, keyboardType: TextInputType.number, autofocus: true, decoration: InputDecoration(labelText: t('amount'))),
           const SizedBox(height: 10),
-          DropdownButtonFormField<String>(initialValue: walletId, decoration: InputDecoration(labelText: txType == 'transfer' ? 'Dari Dompet' : 'Dompet'), items: _wallets.map((w) => DropdownMenuItem(value: w.id, child: Text(w.name))).toList(), onChanged: (v) => setSheet(() => walletId = v!)),
+          DropdownButtonFormField<String>(initialValue: walletId, decoration: InputDecoration(labelText: txType == 'transfer' ? t('from_wallet') : t('wallet')), items: _wallets.map((w) => DropdownMenuItem(value: w.id, child: Text(w.name))).toList(), onChanged: (v) => setSheet(() => walletId = v!)),
           if (walletPockets.isNotEmpty && txType != 'transfer') ...[
             const SizedBox(height: 10),
-            DropdownButtonFormField<String?>(initialValue: pocketId, decoration: const InputDecoration(labelText: 'Kantong (Opsional)'), items: [const DropdownMenuItem<String?>(value: null, child: Text('Tanpa Kantong')), ...walletPockets.map((pk) => DropdownMenuItem<String?>(value: pk.id, child: Text(pk.name)))], onChanged: (v) => setSheet(() => pocketId = v)),
+            DropdownButtonFormField<String?>(initialValue: pocketId, decoration: InputDecoration(labelText: t('pocket_opt')), items: [DropdownMenuItem<String?>(value: null, child: Text(t('no_pocket'))), ...walletPockets.map((pk) => DropdownMenuItem<String?>(value: pk.id, child: Text(pk.name)))], onChanged: (v) => setSheet(() => pocketId = v)),
           ],
           const SizedBox(height: 10),
           if (txType == 'transfer') ...[
-            DropdownButtonFormField<String>(initialValue: toWalletId, decoration: const InputDecoration(labelText: 'Ke Dompet'), items: _wallets.map((w) => DropdownMenuItem(value: w.id, child: Text(w.name))).toList(), onChanged: (v) => setSheet(() => toWalletId = v)),
+            DropdownButtonFormField<String>(initialValue: toWalletId, decoration: InputDecoration(labelText: t('to_wallet')), items: _wallets.map((w) => DropdownMenuItem(value: w.id, child: Text(w.name))).toList(), onChanged: (v) => setSheet(() => toWalletId = v)),
             const SizedBox(height: 10),
-            TextField(controller: adminCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Biaya Admin')),
+            TextField(controller: adminCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('admin_fee'))),
           ] else
-            DropdownButtonFormField<String>(initialValue: categoryId, decoration: const InputDecoration(labelText: 'Kategori'), items: cats.map((c) => DropdownMenuItem(value: c.id, child: Text(c.name))).toList(), onChanged: (v) => setSheet(() => categoryId = v)),
+            DropdownButtonFormField<String>(initialValue: categoryId, decoration: InputDecoration(labelText: t('category')), items: cats.map((c) => DropdownMenuItem(value: c.id, child: Text(c.name))).toList(), onChanged: (v) => setSheet(() => categoryId = v)),
           const SizedBox(height: 10),
-          TextField(controller: noteCtrl, decoration: const InputDecoration(labelText: 'Catatan')),
+          TextField(controller: noteCtrl, decoration: InputDecoration(labelText: t('note'))),
           const SizedBox(height: 14),
           SizedBox(width: double.infinity, child: FilledButton(onPressed: () async {
             final amt = double.tryParse(amountCtrl.text) ?? 0;
@@ -467,7 +445,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             await DbHelper.instance.upsertTransaction(TransactionItem(id: _uuid.v4(), walletId: walletId, toWalletId: txType == 'transfer' ? toWalletId : null, pocketId: txType == 'transfer' ? null : pocketId, categoryId: txType == 'transfer' ? null : categoryId, type: txType, amount: amt, adminFee: txType == 'transfer' ? (double.tryParse(adminCtrl.text) ?? 0) : 0, note: noteCtrl.text.trim(), date: now, updatedAt: now));
             if (ctx.mounted) Navigator.pop(ctx);
             _reloadData();
-          }, child: const Text('Simpan Transaksi'))),
+          }, child: Text(t('save_tx')))),
         ])),
       );
     }));

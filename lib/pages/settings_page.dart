@@ -10,8 +10,11 @@ import '../models/finance_models.dart';
 import '../services/auth_service.dart';
 import '../services/self_host_server.dart';
 import '../services/sync_client.dart';
+import '../utils/app_strings.dart';
 
 class SettingsPage extends StatefulWidget {
+  final String lang;
+  final ValueChanged<String> onChangeLang;
   final List<Wallet> wallets;
   final String Function(double) money;
   final Future<void> Function() onReload;
@@ -20,6 +23,8 @@ class SettingsPage extends StatefulWidget {
 
   const SettingsPage({
     super.key,
+    required this.lang,
+    required this.onChangeLang,
     required this.wallets,
     required this.money,
     required this.onReload,
@@ -42,9 +47,10 @@ class _SettingsPageState extends State<SettingsPage> {
   final _uuid = const Uuid();
 
   UserAccount? _account;
-  bool _bioAvailable = false;
-  bool _bioEnabled = false;
+  bool _bioAvailable = false, _bioEnabled = false;
   String? _pin;
+
+  String t(String k) => L10n.t(widget.lang, k);
 
   @override
   void initState() {
@@ -62,10 +68,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final savedSyncTok = await DbHelper.instance.getSetting('remote_sync_token');
     if (!mounted) return;
     setState(() {
-      _account = acc;
-      _bioAvailable = avail;
-      _bioEnabled = bio;
-      _pin = pin;
+      _account = acc; _bioAvailable = avail; _bioEnabled = bio; _pin = pin;
       _tokenCtrl.text = myToken;
       if (savedHost != null && savedHost.isNotEmpty) _hostCtrl.text = savedHost;
       if (savedSyncTok != null && savedSyncTok.isNotEmpty) _syncTokenCtrl.text = savedSyncTok;
@@ -77,13 +80,26 @@ class _SettingsPageState extends State<SettingsPage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
       children: [
+        // PILIHAN BAHASA
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.language),
+            title: Text(t('language'), style: const TextStyle(fontWeight: FontWeight.w600)),
+            subtitle: Text(L10n.nameOf(widget.lang)),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => L10n.showPicker(context, widget.lang, widget.onChangeLang),
+          ),
+        ),
+        const SizedBox(height: 8),
+
+        // AKUN GOOGLE / LOKAL
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                Text('Akun Aplikasi', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-                IconButton(tooltip: 'Atur Google Client ID', icon: const Icon(Icons.key, size: 20), onPressed: _configGoogleOAuth),
+                Text(t('app_account'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                IconButton(icon: const Icon(Icons.key, size: 20), onPressed: _configGoogleOAuth),
               ]),
               if (_account != null) ...[
                 ListTile(
@@ -93,112 +109,85 @@ class _SettingsPageState extends State<SettingsPage> {
                     child: _account!.photoUrl == null ? Text(_account!.name[0].toUpperCase()) : null,
                   ),
                   title: Text(_account!.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: Text('${_account!.email} • ${_account!.provider == 'google' ? 'Akun Google' : 'Akun Lokal'}'),
-                  trailing: TextButton(
-                    onPressed: () async {
-                      await AuthService.instance.logout();
-                      await _loadAuthState();
-                      await widget.onReload();
-                    },
-                    child: const Text('Keluar'),
-                  ),
+                  subtitle: Text('${_account!.email} • ${_account!.provider}'),
+                  trailing: TextButton(onPressed: () async { await AuthService.instance.logout(); await _loadAuthState(); await widget.onReload(); }, child: Text(t('logout'))),
                 ),
               ] else ...[
-                const Text('Hubungkan akun Google atau buat profil lokal agar identitas Anda tampil di aplikasi.'),
+                Text(t('account_desc'), style: Theme.of(context).textTheme.bodySmall),
                 const SizedBox(height: 12),
                 Row(children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: _loginGoogle,
-                      icon: const Icon(Icons.g_mobiledata, size: 24),
-                      label: const Text('Masuk Google'),
-                    ),
-                  ),
+                  Expanded(child: FilledButton.icon(onPressed: _loginGoogle, icon: const Icon(Icons.g_mobiledata, size: 24), label: Text(t('login_google')))),
                   const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _createLocalAccount,
-                      icon: const Icon(Icons.person_add_alt),
-                      label: const Text('Akun Lokal'),
-                    ),
-                  ),
+                  Expanded(child: OutlinedButton.icon(onPressed: _createLocalAccount, icon: const Icon(Icons.person_add_alt), label: Text(t('local_account')))),
                 ]),
               ],
             ]),
           ),
         ),
         const SizedBox(height: 12),
+
+        // KEAMANAN
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Keamanan & Kunci Aplikasi', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+              Text(t('security_lock'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
               const SizedBox(height: 6),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 secondary: const Icon(Icons.fingerprint),
-                title: const Text('Kunci Sidik Jari (Biometrik)'),
-                subtitle: Text(_bioAvailable ? 'Gunakan sidik jari saat membuka aplikasi' : 'Sensor biometrik tidak tersedia di perangkat ini'),
+                title: Text(t('bio_lock')),
+                subtitle: Text(_bioAvailable ? t('bio_sub') : t('bio_unavail')),
                 value: _bioEnabled,
-                onChanged: !_bioAvailable
-                    ? null
-                    : (val) async {
-                        if (val) {
-                          final ok = await AuthService.instance.authenticateBiometric();
-                          if (!ok) return;
-                        }
-                        await AuthService.instance.setBiometricEnabled(val);
-                        await _loadAuthState();
-                      },
+                onChanged: !_bioAvailable ? null : (val) async {
+                  if (val && !await AuthService.instance.authenticateBiometric()) return;
+                  await AuthService.instance.setBiometricEnabled(val);
+                  await _loadAuthState();
+                },
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.pin_outlined),
-                title: Text(_pin == null ? 'Atur PIN Keamanan (4-6 digit)' : 'PIN Aktif (${_pin!.length} digit)'),
-                subtitle: const Text('Sebagai cadangan atau kunci di Desktop'),
-                trailing: TextButton(onPressed: _setPinDialog, child: Text(_pin == null ? 'Atur' : 'Ubah')),
+                title: Text(_pin == null ? t('pin_set') : '${t('pin_active')} (${_pin!.length})'),
+                subtitle: Text(t('pin_sub')),
+                trailing: TextButton(onPressed: _setPinDialog, child: Text(_pin == null ? t('set') : t('change'))),
               ),
               if (_bioEnabled || (_pin != null && _pin!.isNotEmpty))
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: OutlinedButton.icon(onPressed: widget.onLockNow, icon: const Icon(Icons.lock_outline, size: 18), label: const Text('Kunci Sekarang')),
-                ),
+                Align(alignment: Alignment.centerRight, child: OutlinedButton.icon(onPressed: widget.onLockNow, icon: const Icon(Icons.lock_outline, size: 18), label: Text(t('lock_now')))),
             ]),
           ),
         ),
         const SizedBox(height: 14),
+
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text('Dompet Saya', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-          FilledButton.tonalIcon(onPressed: _addWallet, icon: const Icon(Icons.add, size: 18), label: const Text('Tambah')),
+          Text(t('my_wallets'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+          FilledButton.tonalIcon(onPressed: _addWallet, icon: const Icon(Icons.add, size: 18), label: Text(t('add'))),
         ]),
         const SizedBox(height: 6),
-        ...widget.wallets.map((w) => Card(
-              child: ListTile(
-                leading: CircleAvatar(radius: 14, backgroundColor: Color(w.colorValue)),
-                title: Text(w.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: Text(w.type),
-                trailing: Text(widget.money(w.currentBalance), style: const TextStyle(fontWeight: FontWeight.bold)),
-              ),
-            )),
+        ...widget.wallets.map((w) => Card(child: ListTile(
+          leading: CircleAvatar(radius: 14, backgroundColor: Color(w.colorValue)),
+          title: Text(w.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+          subtitle: Text(w.type),
+          trailing: Text(widget.money(w.currentBalance), style: const TextStyle(fontWeight: FontWeight.bold)),
+        ))),
         const SizedBox(height: 12),
+
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(Platform.isAndroid ? 'Self-Host Server (Android)' : 'Self-Host Server Lokal',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+              Text(Platform.isAndroid ? t('self_host_android') : t('self_host_local'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
               const SizedBox(height: 10),
               Row(children: [
-                Expanded(child: TextField(controller: _portCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Port'))),
+                Expanded(child: TextField(controller: _portCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('port')))),
                 const SizedBox(width: 10),
                 Expanded(
                   flex: 2,
                   child: TextField(
                     controller: _tokenCtrl,
                     decoration: InputDecoration(
-                      labelText: 'Token Unik Perangkat',
+                      labelText: t('device_token'),
                       suffixIcon: IconButton(
-                        tooltip: 'Acak Token Baru',
                         icon: const Icon(Icons.refresh, size: 18),
                         onPressed: () async {
                           final fresh = DbHelper.instance.generateRandomToken();
@@ -213,15 +202,13 @@ class _SettingsPageState extends State<SettingsPage> {
                         },
                       ),
                     ),
-                    onChanged: (v) {
-                      if (v.trim().isNotEmpty) DbHelper.instance.setSetting('self_host_token', v.trim());
-                    },
+                    onChanged: (v) { if (v.trim().isNotEmpty) DbHelper.instance.setSetting('self_host_token', v.trim()); },
                   ),
                 ),
               ]),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text(SelfHostServer.instance.isRunning ? 'Server Aktif (:${SelfHostServer.instance.port})' : 'Server Nonaktif'),
+                title: Text(SelfHostServer.instance.isRunning ? '${t('server_on')} (:${SelfHostServer.instance.port})' : t('server_off')),
                 value: SelfHostServer.instance.isRunning,
                 onChanged: (val) async {
                   if (val) {
@@ -244,7 +231,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(color: Colors.teal.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
                     child: SelectableText(
-                      'Alamat Host:\n${(snap.data ?? []).map((ip) => 'http://$ip:${SelfHostServer.instance.port}').join('\n')}\nToken: ${SelfHostServer.instance.token}',
+                      '${(snap.data ?? []).map((ip) => 'http://$ip:${SelfHostServer.instance.port}').join('\n')}\nToken: ${SelfHostServer.instance.token}',
                       style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
                     ),
                   ),
@@ -257,11 +244,11 @@ class _SettingsPageState extends State<SettingsPage> {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Sinkronisasi ke Host Android', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+              Text(t('sync_to_android'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
               const SizedBox(height: 10),
-              TextField(controller: _hostCtrl, decoration: const InputDecoration(labelText: 'IP:Port Host Android', hintText: '192.168.6.15:8088')),
+              TextField(controller: _hostCtrl, decoration: InputDecoration(labelText: t('host_ip_port'), hintText: '192.168.6.15:8088')),
               const SizedBox(height: 8),
-              TextField(controller: _syncTokenCtrl, decoration: const InputDecoration(labelText: 'Token dari HP Android', hintText: 'dm-xxxxxxxxxx')),
+              TextField(controller: _syncTokenCtrl, decoration: InputDecoration(labelText: t('android_token'), hintText: 'dm-xxxxxxxxxx')),
               const SizedBox(height: 10),
               SizedBox(
                 width: double.infinity,
@@ -269,8 +256,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   onPressed: () async {
                     final messenger = ScaffoldMessenger.of(context);
                     try {
-                      final host = _hostCtrl.text.trim();
-                      final tok = _syncTokenCtrl.text.trim();
+                      final host = _hostCtrl.text.trim(), tok = _syncTokenCtrl.text.trim();
                       await DbHelper.instance.setSetting('remote_sync_host', host);
                       await DbHelper.instance.setSetting('remote_sync_token', tok);
                       final msg = await SyncClient.syncWithAndroidHost(hostAddress: host, token: tok);
@@ -281,7 +267,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     }
                   },
                   icon: const Icon(Icons.sync),
-                  label: const Text('Sync 2-Arah Sekarang'),
+                  label: Text(t('sync_now')),
                 ),
               ),
             ]),
@@ -289,9 +275,9 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         const SizedBox(height: 12),
         Row(children: [
-          Expanded(child: OutlinedButton.icon(onPressed: _exportJson, icon: const Icon(Icons.download), label: const Text('Backup JSON'))),
+          Expanded(child: OutlinedButton.icon(onPressed: _exportJson, icon: const Icon(Icons.download), label: Text(t('backup_json')))),
           const SizedBox(width: 10),
-          Expanded(child: OutlinedButton.icon(onPressed: _restoreJson, icon: const Icon(Icons.restore), label: const Text('Restore JSON'))),
+          Expanded(child: OutlinedButton.icon(onPressed: _restoreJson, icon: const Icon(Icons.restore), label: Text(t('restore_json')))),
         ]),
         const SizedBox(height: 16),
         Card(
@@ -302,7 +288,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.asset('assets/icon.png', width: 44, height: 44)),
                 const SizedBox(width: 12),
                 const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('DompetMe v1.2.1', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  Text('DompetMe v1.3.0', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                   Text('GitHub: @$_githubOwner'),
                 ]),
               ]),
@@ -313,10 +299,10 @@ class _SettingsPageState extends State<SettingsPage> {
                 onPressed: () async {
                   final messenger = ScaffoldMessenger.of(context);
                   await Clipboard.setData(const ClipboardData(text: _githubRepoUrl));
-                  messenger.showSnackBar(const SnackBar(content: Text('Link GitHub disalin!')));
+                  messenger.showSnackBar(SnackBar(content: Text(t('github_copied'))));
                 },
                 icon: const Icon(Icons.copy, size: 18),
-                label: const Text('Salin Link GitHub'),
+                label: Text(t('copy_github')),
               ),
             ]),
           ),
@@ -331,13 +317,10 @@ class _SettingsPageState extends State<SettingsPage> {
       final user = await AuthService.instance.signInWithGoogle();
       await _loadAuthState();
       await widget.onReload();
-      messenger.showSnackBar(SnackBar(content: Text('Masuk sebagai ${user.name}')));
+      messenger.showSnackBar(SnackBar(content: Text(user.name)));
     } catch (e) {
-      if (e.toString().contains('Client ID')) {
-        if (mounted) _configGoogleOAuth();
-      } else {
-        messenger.showSnackBar(SnackBar(content: Text('Login Google: $e')));
-      }
+      if (e.toString().contains('Client ID')) { if (mounted) _configGoogleOAuth(); }
+      else { messenger.showSnackBar(SnackBar(content: Text('$e'))); }
     }
   }
 
@@ -347,27 +330,22 @@ class _SettingsPageState extends State<SettingsPage> {
     final secCtrl = TextEditingController(text: await DbHelper.instance.getSetting('google_desktop_client_secret') ?? '');
     if (!mounted) return;
     await showDialog(context: context, builder: (ctx) => AlertDialog(
-      title: const Text('Konfigurasi Google OAuth'),
-      content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Opsional untuk override Client ID bawaan:', style: TextStyle(fontSize: 12)),
-        const SizedBox(height: 10),
+      title: const Text('Google OAuth'),
+      content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         TextField(controller: webCtrl, decoration: const InputDecoration(labelText: 'Web Client ID (Android)')),
         const SizedBox(height: 8),
-        TextField(controller: deskCtrl, decoration: const InputDecoration(labelText: 'Desktop Client ID (Linux/Windows)')),
+        TextField(controller: deskCtrl, decoration: const InputDecoration(labelText: 'Desktop Client ID')),
         const SizedBox(height: 8),
         TextField(controller: secCtrl, decoration: const InputDecoration(labelText: 'Desktop Client Secret')),
       ])),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
-        FilledButton(
-          onPressed: () async {
-            await DbHelper.instance.setSetting('google_web_client_id', webCtrl.text.trim());
-            await DbHelper.instance.setSetting('google_desktop_client_id', deskCtrl.text.trim());
-            await DbHelper.instance.setSetting('google_desktop_client_secret', secCtrl.text.trim());
-            if (ctx.mounted) Navigator.pop(ctx);
-          },
-          child: const Text('Simpan'),
-        ),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('cancel'))),
+        FilledButton(onPressed: () async {
+          await DbHelper.instance.setSetting('google_web_client_id', webCtrl.text.trim());
+          await DbHelper.instance.setSetting('google_desktop_client_id', deskCtrl.text.trim());
+          await DbHelper.instance.setSetting('google_desktop_client_secret', secCtrl.text.trim());
+          if (ctx.mounted) Navigator.pop(ctx);
+        }, child: Text(t('save'))),
       ],
     ));
   }
@@ -375,21 +353,21 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _createLocalAccount() async {
     final nCtrl = TextEditingController(), eCtrl = TextEditingController();
     await showDialog(context: context, builder: (ctx) => AlertDialog(
-      title: const Text('Buat Akun Lokal'),
+      title: Text(t('local_account')),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: nCtrl, decoration: const InputDecoration(labelText: 'Nama Anda')),
+        TextField(controller: nCtrl, decoration: InputDecoration(labelText: t('note'))),
         const SizedBox(height: 8),
         TextField(controller: eCtrl, decoration: const InputDecoration(labelText: 'Email')),
       ]),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('cancel'))),
         FilledButton(onPressed: () async {
           if (nCtrl.text.trim().isEmpty || eCtrl.text.trim().isEmpty) return;
           await AuthService.instance.saveLocalAccount(nCtrl.text.trim(), eCtrl.text.trim());
           if (ctx.mounted) Navigator.pop(ctx);
           await _loadAuthState();
           await widget.onReload();
-        }, child: const Text('Simpan')),
+        }, child: Text(t('save'))),
       ],
     ));
   }
@@ -397,17 +375,17 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _setPinDialog() async {
     final ctrl = TextEditingController(text: _pin ?? '');
     await showDialog(context: context, builder: (ctx) => AlertDialog(
-      title: const Text('Atur PIN (4-6 Digit)'),
-      content: TextField(controller: ctrl, keyboardType: TextInputType.number, maxLength: 6, obscureText: true, decoration: const InputDecoration(labelText: 'Kosongkan untuk hapus PIN')),
+      title: Text(t('pin_set')),
+      content: TextField(controller: ctrl, keyboardType: TextInputType.number, maxLength: 6, obscureText: true),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('cancel'))),
         FilledButton(onPressed: () async {
           final v = ctrl.text.trim();
           if (v.isNotEmpty && v.length < 4) return;
           await AuthService.instance.setPin(v);
           if (ctx.mounted) Navigator.pop(ctx);
           await _loadAuthState();
-        }, child: const Text('Simpan')),
+        }, child: Text(t('save'))),
       ],
     ));
   }
@@ -416,17 +394,17 @@ class _SettingsPageState extends State<SettingsPage> {
     final nCtrl = TextEditingController(), bCtrl = TextEditingController(text: '0');
     String type = 'Bank';
     await showDialog(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
-      title: const Text('Tambah Dompet'),
+      title: Text(t('add')),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: nCtrl, decoration: const InputDecoration(labelText: 'Nama Dompet')),
+        TextField(controller: nCtrl, decoration: InputDecoration(labelText: t('wallet'))),
         const SizedBox(height: 8),
-        DropdownButtonFormField<String>(initialValue: type, items: ['Tunai', 'Bank', 'E-Wallet', 'Kartu'].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: (v) => setD(() => type = v!), decoration: const InputDecoration(labelText: 'Jenis')),
+        DropdownButtonFormField<String>(initialValue: type, items: ['Tunai', 'Bank', 'E-Wallet', 'Kartu'].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: (v) => setD(() => type = v!)),
         const SizedBox(height: 8),
-        TextField(controller: bCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Saldo Awal')),
+        TextField(controller: bCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('amount'))),
       ]),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
-        FilledButton(onPressed: () async { if (nCtrl.text.trim().isEmpty) return; await DbHelper.instance.upsertWallet(Wallet(id: _uuid.v4(), name: nCtrl.text.trim(), type: type, initialBalance: double.tryParse(bCtrl.text) ?? 0, colorValue: 0xFF0EA5E9, updatedAt: DateTime.now().toUtc().toIso8601String())); if (ctx.mounted) Navigator.pop(ctx); widget.onReload(); }, child: const Text('Simpan')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('cancel'))),
+        FilledButton(onPressed: () async { if (nCtrl.text.trim().isEmpty) return; await DbHelper.instance.upsertWallet(Wallet(id: _uuid.v4(), name: nCtrl.text.trim(), type: type, initialBalance: double.tryParse(bCtrl.text) ?? 0, colorValue: 0xFF0EA5E9, updatedAt: DateTime.now().toUtc().toIso8601String())); if (ctx.mounted) Navigator.pop(ctx); widget.onReload(); }, child: Text(t('save'))),
       ],
     )));
   }
@@ -436,7 +414,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final dir = await getApplicationDocumentsDirectory();
     final file = File(p.join(dir.path, 'dompetme_backup_${DateTime.now().millisecondsSinceEpoch}.json'));
     await file.writeAsString(jsonEncode(await DbHelper.instance.exportAllForSync()));
-    messenger.showSnackBar(SnackBar(content: Text('Backup disimpan: ${file.path}')));
+    messenger.showSnackBar(SnackBar(content: Text(file.path)));
   }
 
   Future<void> _restoreJson() async {
@@ -445,9 +423,9 @@ class _SettingsPageState extends State<SettingsPage> {
     final files = dir.listSync().whereType<File>().where((f) => f.path.endsWith('.json')).toList();
     if (!mounted) return;
     await showDialog(context: context, builder: (ctx) => AlertDialog(
-      title: const Text('Restore JSON'),
+      title: Text(t('restore_json')),
       content: files.isEmpty
-          ? Text('Belum ada file .json di ${dir.path}')
+          ? Text(dir.path)
           : SizedBox(width: 340, child: ListView.builder(shrinkWrap: true, itemCount: files.length, itemBuilder: (_, i) => ListTile(
               leading: const Icon(Icons.insert_drive_file),
               title: Text(p.basename(files[i].path), style: const TextStyle(fontSize: 13)),
@@ -456,10 +434,10 @@ class _SettingsPageState extends State<SettingsPage> {
                 await DbHelper.instance.mergeSyncData(jsonDecode(await files[i].readAsString()) as Map<String, dynamic>);
                 nav.pop();
                 await widget.onReload();
-                messenger.showSnackBar(const SnackBar(content: Text('Restore berhasil!')));
+                messenger.showSnackBar(const SnackBar(content: Text('OK')));
               },
             ))),
-      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Tutup'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('close')))],
     ));
   }
 }

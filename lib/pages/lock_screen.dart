@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
+import '../utils/app_strings.dart';
 
 class LockScreen extends StatefulWidget {
+  final String lang;
   final VoidCallback onUnlocked;
-  const LockScreen({super.key, required this.onUnlocked});
+  const LockScreen({super.key, required this.lang, required this.onUnlocked});
 
   @override
   State<LockScreen> createState() => _LockScreenState();
 }
 
 class _LockScreenState extends State<LockScreen> {
-  String _entered = '';
+  String _entered = '', _error = '';
   String? _savedPin;
-  bool _bioEnabled = false;
-  bool _bioAvailable = false;
-  String _error = '';
+  bool _bioEnabled = false, _bioAvailable = false;
+
+  String t(String k) => L10n.t(widget.lang, k);
 
   @override
   void initState() {
@@ -27,17 +29,14 @@ class _LockScreenState extends State<LockScreen> {
     _bioEnabled = await AuthService.instance.isBiometricEnabled();
     _bioAvailable = await AuthService.instance.isBiometricAvailable();
     if (mounted) setState(() {});
-    if (_bioEnabled && _bioAvailable) {
-      await _tryBiometric();
-    }
+    if (_bioEnabled && _bioAvailable) await _tryBiometric();
   }
 
   Future<void> _tryBiometric() async {
-    final ok = await AuthService.instance.authenticateBiometric();
-    if (ok) {
+    if (await AuthService.instance.authenticateBiometric()) {
       widget.onUnlocked();
     } else if (mounted && (_savedPin == null || _savedPin!.isEmpty)) {
-      setState(() => _error = 'Verifikasi sidik jari gagal. Coba lagi.');
+      setState(() => _error = t('use_bio'));
     }
   }
 
@@ -53,7 +52,7 @@ class _LockScreenState extends State<LockScreen> {
       } else {
         setState(() {
           _entered = '';
-          _error = 'PIN salah, coba lagi';
+          _error = t('wrong_pin');
         });
       }
     }
@@ -74,26 +73,21 @@ class _LockScreenState extends State<LockScreen> {
                 children: [
                   ClipRRect(borderRadius: BorderRadius.circular(18), child: Image.asset('assets/icon.png', width: 68, height: 68)),
                   const SizedBox(height: 16),
-                  Text('DompetMe Terkunci', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+                  Text(t('app_locked'), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 6),
-                  Text(hasPin ? 'Masukkan PIN atau gunakan sidik jari' : 'Gunakan sidik jari untuk masuk',
-                      style: Theme.of(context).textTheme.bodySmall),
+                  Text(hasPin ? t('enter_pin_bio') : t('use_bio'), style: Theme.of(context).textTheme.bodySmall),
                   const SizedBox(height: 24),
                   if (hasPin) ...[
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(_savedPin!.length, (i) {
-                        final filled = i < _entered.length;
-                        return Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 6),
-                          width: 14,
-                          height: 14,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: filled ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.outlineVariant,
-                          ),
-                        );
-                      }),
+                      children: List.generate(_savedPin!.length, (i) => Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 6),
+                        width: 14, height: 14,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: i < _entered.length ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.outlineVariant,
+                        ),
+                      )),
                     ),
                     const SizedBox(height: 12),
                   ],
@@ -101,33 +95,17 @@ class _LockScreenState extends State<LockScreen> {
                   const SizedBox(height: 16),
                   if (hasPin)
                     GridView.count(
-                      shrinkWrap: true,
-                      crossAxisCount: 3,
-                      mainAxisSpacing: 10,
-                      crossAxisSpacing: 10,
-                      childAspectRatio: 1.5,
+                      shrinkWrap: true, crossAxisCount: 3, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 1.5,
                       children: [
                         for (final n in ['1', '2', '3', '4', '5', '6', '7', '8', '9'])
                           FilledButton.tonal(onPressed: () => _pressDigit(n), child: Text(n, style: const TextStyle(fontSize: 20))),
-                        if (_bioEnabled && _bioAvailable)
-                          IconButton.filledTonal(onPressed: _tryBiometric, icon: const Icon(Icons.fingerprint, size: 28))
-                        else
-                          const SizedBox.shrink(),
+                        if (_bioEnabled && _bioAvailable) IconButton.filledTonal(onPressed: _tryBiometric, icon: const Icon(Icons.fingerprint, size: 28)) else const SizedBox.shrink(),
                         FilledButton.tonal(onPressed: () => _pressDigit('0'), child: const Text('0', style: TextStyle(fontSize: 20))),
-                        IconButton(
-                          onPressed: () {
-                            if (_entered.isNotEmpty) setState(() => _entered = _entered.substring(0, _entered.length - 1));
-                          },
-                          icon: const Icon(Icons.backspace_outlined),
-                        ),
+                        IconButton(onPressed: () { if (_entered.isNotEmpty) setState(() => _entered = _entered.substring(0, _entered.length - 1)); }, icon: const Icon(Icons.backspace_outlined)),
                       ],
                     )
                   else
-                    FilledButton.icon(
-                      onPressed: _tryBiometric,
-                      icon: const Icon(Icons.fingerprint, size: 26),
-                      label: const Text('Buka dengan Sidik Jari'),
-                    ),
+                    FilledButton.icon(onPressed: _tryBiometric, icon: const Icon(Icons.fingerprint, size: 26), label: Text(t('unlock_bio'))),
                 ],
               ),
             ),
