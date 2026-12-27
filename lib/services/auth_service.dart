@@ -151,7 +151,7 @@ class AuthService {
       );
     }, InternetAddress.loopbackIPv4, 0);
 
-    final redirectUri = 'http://127.0.0.1:${server.port}'\;
+    final redirectUri = 'http://127.0.0.1:${server.port}';
     final authUri = Uri.https('accounts.google.com', '/o/oauth2/v2/auth', {
       'client_id': clientId.trim(),
       'redirect_uri': redirectUri,
