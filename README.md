@@ -1,52 +1,132 @@
-# DompetMe
-
-**DompetMe** adalah aplikasi manajemen keuangan pribadi *local-first* & *self-hosted* berbasis Flutter + SQLite yang berjalan native di **Android**, **Linux**, dan **Windows**.
-
-Jika dijalankan di **Android**, HP Anda dapat bertindak langsung sebagai **Self-Hosted Database Server** di jaringan Wi-Fi / Tailscale tanpa memerlukan VPS atau cloud eksternal.
+<div align="center">
+  <img src="assets/icon.png" alt="DompetMe Logo" width="96" height="96" />
+  <h1>DompetMe</h1>
+  <p><strong>Aplikasi Manajemen Keuangan Pribadi Local-First &amp; Self-Hosted</strong></p>
+  <p>Berjalan native di <strong>Android</strong>, <strong>Linux</strong>, dan <strong>Windows</strong> dengan database SQLite pribadi — tanpa VPS, tanpa cloud pihak ketiga.</p>
+  <p>
+    <a href="https://github.com/zuperdinzzz/dompetme/releases"><strong>Download Rilis (v1.4.0)</strong></a> •
+    <a href="https://zuperdinzzz-blue.vercel.app/html/"><strong>Bio-in-Link / Website</strong></a> •
+    <a href="https://github.com/zuperdinzzz/dompetme"><strong>GitHub</strong></a>
+  </p>
+</div>
 
 ---
 
-## Fitur Utama
+## Tentang DompetMe
 
-- **Catat Cepat (Quick Entry)**: Ketik langsung seperti `"kopi 25rb"` atau `"gaji 8jt"` untuk mencatat transaksi & memilih kategori otomatis.
+**DompetMe** dibangun dengan **Flutter + SQLite** agar data keuangan Anda 100% tersimpan di perangkat Anda sendiri. Pada **Android**, aplikasi ini dapat berfungsi langsung sebagai **Self-Hosted Database Server** di jaringan Wi-Fi lokal atau **Tailscale**, sehingga aplikasi desktop (**Linux & Windows**) dapat melakukan sinkronisasi dua arah langsung ke HP Anda.
+
+---
+
+## Fitur Lengkap
+
+### 1. Pencatatan Keuangan & Aset
+- **3 Tombol Aksi Cepat di Beranda**: Tombol besar dan jelas (**Keluar**, **Masuk**, **Transfer**) yang ramah digunakan oleh semua kalangan.
+- **Catat Cepat (Quick Entry)**: Ketik singkat seperti `"kopi 25rb"` atau `"gaji 8jt"` → nominal, tipe transaksi, dan kategori langsung terdeteksi otomatis.
+- **Multi-Dompet & Transfer**: Kelola Tunai, Rekening Bank, E-Wallet, dan Kartu lengkap dengan transfer antar dompet serta biaya admin.
+- **Kantong (Pockets)**: Pembagian pos anggaran bulanan di dalam dompet dengan peringatan otomatis ketika saldo kantong menipis.
+- **Anggaran Kategori Bulanan**: Pantau persentase pemakaian dengan indikator warna (Aman / 80%+ Hampir Habis / Melebihi Batas) dan batas yang bisa diubah kapan saja.
+- **Target Tabungan (Goals)**: Catat tujuan tabungan dengan progress bar dan tombol setor bertahap.
+- **Tabungan Emas (Gold Tracker)**: Catat berat (gram), harga beli, dan update harga pasar untuk memantau nilai aset serta untung/rugi (otomatis masuk ke **Net Worth**).
+- **Utang, Cicilan & Piutang**: Catat pinjaman maupun uang yang dipinjam orang lain, mendukung pembayaran bertahap hingga status **Lunas**.
+- **Transaksi Berulang (Recurring)**: Jadwalkan gaji, tagihan internet, atau langganan dengan interval hari tertentu agar tercatat otomatis saat jatuh tempo.
+- **Pencarian, Filter & Ekspor**: Cari transaksi, filter per tipe, **Ekspor CSV** (untuk Excel / LibreOffice Calc), serta **Backup & Restore JSON**.
+
+### 2. Keamanan, Privasi & Akun
+- **Kunci Sidik Jari (Biometrik)**: Mendukung sensor sidik jari Android & Windows Hello (`local_auth`) lengkap dengan *auto-lock* saat aplikasi kembali dari background.
+- **PIN Keamanan (4–6 Digit)**: Berfungsi sebagai cadangan biometrik sekaligus kunci layar untuk pengguna Desktop.
 - **Mode Privasi**: Ikon mata di AppBar untuk menyembunyikan seluruh nominal saldo (`Rp ••••••`).
-- **Multi-Dompet & Transfer**: Kelola Tunai, Bank, E-Wallet, Kartu, serta transfer antar dompet lengkap dengan biaya admin.
-- **Kantong (Pockets)**: Pembagian pos anggaran di dalam dompet dengan peringatan jika saldo menipis.
-- **Anggaran Kategori & Target Tabungan (Goals)**: Pantau batas pengeluaran bulanan dan progres tabungan.
-- **Tabungan Emas (Gold Tracker)**: Catat gram emas, harga beli, dan harga pasar untuk memantau profit/loss yang otomatis terhitung dalam **Net Worth**.
-- **Utang, Cicilan & Piutang**: Catat tagihan/pinjaman dan pembayaran parsial hingga lunas.
-- **Transaksi Berulang (Recurring)**: Jadwalkan gaji, tagihan internet, atau langganan agar tercatat otomatis saat jatuh tempo.
-- **Ekspor CSV, Backup & Restore JSON**: Data Anda sepenuhnya milik Anda.
-- **Self-Host Server di Android & Sync 2-Arah**:
-  - Jalankan mini server HTTP (`port 8088`) langsung dari dalam aplikasi Android.
-  - Dilengkapi **Web Dashboard mini** (`http://<IP-ANDROID>:8088`) dan endpoint `/api/quick` serta `/api/sync`.
-  - Sinkronisasi 2-arah berbasis **UUID & Last-Write-Wins** antara Android dan Desktop (Linux/Windows).
+- **Akun Google & Akun Lokal**: Mendukung login **Akun Google** (native di Android & OAuth 2.0 PKCE via browser di Linux/Windows) atau **Akun Lokal** offline.
+- **Token Self-Host Unik Otomatis**: Setiap perangkat otomatis membuat token acak unik (contoh: `dm-7k9p2x4m8q`) dan dilengkapi tombol acak ulang (*regenerate*).
+
+### 3. Pengalaman Pengguna (UI/UX)
+- **Tampilan Minimalis & Responsif**: Layout bersih dan lega, warna solid kontras tinggi (tanpa gradient banding), navigasi bawah di Android (*NavigationBar*), dan sidebar terpusat di Desktop (*NavigationRail*).
+- **Mode Gelap & Terang**: Ikuti sistem atau ganti langsung dari ikon di AppBar.
+- **Multi-Bahasa (10 Bahasa)**: Ganti bahasa kapan saja lewat ikon Bola Dunia (`🌐`) di pojok kanan atas atau di menu Pengaturan:
+  - 🇮🇩 Bahasa Indonesia • 🇺🇸 English • 🇲🇾 Bahasa Melayu • 🇸🇦 العربية *(otomatis RTL)* • 🇨🇳 中文 • 🇯🇵 日本語 • 🇰🇷 한국어 • 🇪🇸 Español • 🇫🇷 Français • 🇩🇪 Deutsch
+- **Tentang Aplikasi (About)**: Menampilkan versi aplikasi serta tautan **GitHub Proyek** dan **Bio-in-Link** yang langsung membuka browser di Android, Linux, dan Windows.
+
+---
+
+## Arsitektur Self-Host & Endpoint API
+
+Setiap perangkat menyimpan database lokal **`dompetme.db`** menggunakan SQLite (`sqflite` di Android, `sqflite_common_ffi` di Linux/Windows). Saldo dompet dihitung secara dinamis dari saldo awal ditambah riwayat transaksi sehingga akurat dan bebas selisih saat sinkronisasi.
+
+Saat **Self-Host Server** diaktifkan (default port `8088`), aplikasi menyediakan endpoint berikut:
+
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| `GET` | `/` | Web Dashboard mini di browser (ringkasan Net Worth & 25 transaksi terbaru) |
+| `GET` | `/api/ping` | Cek status server |
+| `GET` | `/api/sync` | Ambil seluruh data JSON *(wajib header `x-dompetme-token`)* |
+| `POST` | `/api/sync` | Sinkronisasi 2-arah berbasis **UUID & Last-Write-Wins** *(wajib header `x-dompetme-token`)* |
+| `POST` | `/api/quick` | Tambah transaksi cepat lewat JSON `{"text": "kopi 25rb"}` *(wajib header `x-dompetme-token`)* |
 
 ---
 
 ## Cara Menggunakan Self-Host & Sinkronisasi
 
-1. Pastikan HP Android dan PC (Linux/Windows) berada di **Wi-Fi yang sama** atau terhubung lewat **Tailscale**.
-2. Di **DompetMe Android**: buka tab **Pengaturan** → nyalakan **Self-Host Server (Android)** → catat IP & Port yang tampil (mis. `192.168.6.15:8088`).
-3. Di **DompetMe Desktop (Linux/Windows)**: buka tab **Pengaturan** → masukkan `IP:Port Host Android` dan **Token Unik** yang tampil di layar HP Android → klik **Sync 2-Arah Sekarang**.
+1. Pastikan HP Android dan PC (Linux/Windows) berada di **Wi-Fi yang sama** atau terhubung lewat **Tailscale** (untuk sinkronisasi dari luar rumah tanpa sewa VPS).
+2. Di **DompetMe Android**: buka tab **Pengaturan** → aktifkan **Self-Host Server (Android)** → catat **Alamat Host** (mis. `192.168.6.15:8088` atau IP Tailscale) dan **Token Unik** (mis. `dm-xxxxxxxxxx`).
+3. Di **DompetMe Desktop (Linux/Windows)**: buka tab **Pengaturan** → pada bagian **Sinkronisasi ke Host Android**, masukkan **IP:Port** dan **Token dari HP Android** → klik **Sync 2-Arah Sekarang**.
+4. IP dan Token tujuan akan tersimpan otomatis di Desktop untuk sinkronisasi berikutnya.
 
 ---
 
 ## Instalasi & Build
 
-Unduh installer siap pakai untuk **Android (`.apk`)**, **Linux**, dan **Windows (`.exe`)** pada halaman **[Releases](https://github.com/zuperdinzzz/dompetme/releases)**, atau build manual dari source:
+### Unduh Rilis Siap Pakai
+Unduh versi terbaru di halaman **[GitHub Releases](https://github.com/zuperdinzzz/dompetme/releases)**:
+- **Android**: `dompetme-android-v1.4.0.apk` *(package: `id.my.dompetme`)*
+- **Linux x64**: `dompetme-linux-x64-v1.4.0.tar.gz` *(ekstrak & jalankan `./dompetme`)*
+- **Windows x64**: `dompetme-windows-x64-v1.4.0.zip` *(ekstrak seluruh folder & jalankan `dompetme.exe`)*
 
+### Build Manual dari Source
 ~~~bash
+git clone https://github.com/zuperdinzzz/dompetme.git
+cd dompetme
 flutter pub get
+
 flutter build apk --release      # Android
-flutter build linux --release    # Linux
-flutter build windows --release  # Windows
+flutter build linux --release    # Linux (butuh clang, cmake, ninja-build, libgtk-3-dev, libsqlite3-dev)
+flutter build windows --release  # Windows (Visual Studio C++ workload)
+~~~
+
+### Build Otomatis (GitHub Actions)
+Setiap `push` ke branch `main` otomatis mem-build **APK Android**, **Linux x64**, dan **Windows x64** melalui `.github/workflows/build.yml`. Jika ingin menanamkan Google OAuth Client ID saat build CI, tambahkan GitHub Secrets berikut:
+- `GOOGLE_WEB_CLIENT_ID` *(Web Client ID untuk Android)*
+- `GOOGLE_DESKTOP_CLIENT_ID` *(Desktop Client ID untuk Linux & Windows)*
+- `GOOGLE_DESKTOP_CLIENT_SECRET` *(Desktop Client Secret untuk Linux & Windows)*
+
+---
+
+## Struktur Proyek
+
+~~~text
+lib/
+├── main.dart                     # Entry point, tema minimalis, Beranda, Transaksi & Sheet Catat
+├── models/
+│   └── finance_models.dart       # Model UUID (Wallet, Pocket, Category, Transaction, Goal, Debt, Gold, Recurring)
+├── database/
+│   └── db_helper.dart            # SQLite v3, kalkulasi saldo, recurring auto-post, sync merge & token unik
+├── services/
+│   ├── auth_service.dart         # Fingerprint/Biometrik (local_auth), PIN, Google Sign-In & Desktop OAuth PKCE
+│   ├── self_host_server.dart     # Embedded HTTP Server (shelf) & Web Dashboard mini
+│   └── sync_client.dart          # Client sinkronisasi 2-arah ke Host Android
+├── pages/
+│   ├── assets_page.dart          # Sub-tab Anggaran, Kantong, Target, Emas, Utang & Rutin
+│   ├── lock_screen.dart          # Layar kunci Sidik Jari & keypad PIN
+│   └── settings_page.dart        # Bahasa, Akun, Keamanan, Dompet, Self-Host, Sync, Backup/Restore & About
+└── utils/
+    ├── app_strings.dart          # Kamus 10 bahasa & dialog pemilih bahasa
+    └── quick_parser.dart         # Parser input cepat ("kopi 25rb", "gaji 8jt")
 ~~~
 
 ---
 
-## Pengembang & Kredit
+## Pengembang & Tautan
 
-- **Repository**: [github.com/zuperdinzzz/dompetme](https://github.com/zuperdinzzz/dompetme)
 - **Developer**: `@zuperdinzzz`
+- **Bio-in-Link / Website**: [zuperdinzzz-blue.vercel.app/html](https://zuperdinzzz-blue.vercel.app/html/)
+- **Repository Proyek**: [github.com/zuperdinzzz/dompetme](https://github.com/zuperdinzzz/dompetme)
 - **Terinspirasi dari**: [ilramdhan/dompetku](https://github.com/ilramdhan/dompetku)
