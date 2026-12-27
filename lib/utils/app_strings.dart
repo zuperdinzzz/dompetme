@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' hide TextDirection;
+import 'flag_icon.dart';
 
 class LangInfo {
   final String code, flag, name, currencySymbol, locale;
@@ -84,7 +85,7 @@ class L10n {
               final selected = l.code == current;
               return ListTile(
                 dense: true,
-                leading: Text(l.flag, style: const TextStyle(fontSize: 22)),
+                leading: FlagIcon(l.code),
                 title: Text(l.name, style: TextStyle(fontWeight: selected ? FontWeight.bold : FontWeight.normal)),
                 trailing: selected ? Icon(Icons.check_circle, color: Theme.of(ctx).colorScheme.primary) : null,
                 onTap: () { Navigator.pop(ctx); onSelect(l.code); },

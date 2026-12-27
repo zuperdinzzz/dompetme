@@ -6,7 +6,7 @@
   <p>Runs natively on <strong>Android</strong>, <strong>Linux</strong>, and <strong>Windows</strong> with private local storage — no third-party cloud required.</p>
   <p>
     <a href="https://dompetme-web.vercel.app/"><strong>Website</strong></a> •
-    <a href="https://github.com/zuperdinzzz/dompetme/releases"><strong>Download (v1.4.3)</strong></a> •
+    <a href="https://github.com/zuperdinzzz/dompetme/releases"><strong>Download (v1.4.4)</strong></a> •
     <a href="https://zuperdinzzz-blue.vercel.app/html/"><strong>Bio-in-Link</strong></a> •
     <a href="https://github.com/zuperdinzzz/dompetme"><strong>GitHub</strong></a>
   </p>
@@ -61,20 +61,20 @@ Download the latest release from **[GitHub Releases](https://github.com/zuperdin
 
 ### 1. Android (`.apk`)
 1. Open **[GitHub Releases](https://github.com/zuperdinzzz/dompetme/releases)** on your Android browser.
-2. Download **`dompetme-android-v1.4.3.apk`**.
+2. Download **`dompetme-android-v1.4.4.apk`**.
 3. Tap the APK → allow **Install from unknown sources** if prompted → tap **Install**.
 
 > **Tip:** If updating fails due to signature change, export a **JSON Backup** (or sync to Desktop) first, then uninstall the old version before installing the new one.
 
 ### 2. Windows (`.exe`)
-1. Download **`dompetme-windows-x64-v1.4.3.zip`**.
+1. Download **`dompetme-windows-x64-v1.4.4.zip`**.
 2. **Extract the entire ZIP** into one folder (keep `dompetme.exe` together with all `.dll` files and `data/`).
 3. Run **`dompetme.exe`** (if SmartScreen appears, click **More info → Run anyway**).
 
 ### 3. Linux (x86_64)
 ~~~bash
 mkdir -p ~/dompetme-app
-tar -xzf dompetme-linux-x64-v1.4.3.tar.gz -C ~/dompetme-app
+tar -xzf dompetme-linux-x64-v1.4.4.tar.gz -C ~/dompetme-app
 chmod +x ~/dompetme-app/dompetme
 ~/dompetme-app/dompetme
 ~~~
