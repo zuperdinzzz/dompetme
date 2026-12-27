@@ -1,20 +1,20 @@
 # Accessibility Statement
 
-**DompetMe** berkomitmen agar mudah digunakan oleh semua kalangan, termasuk pengguna pemula, orang tua, serta pengguna dengan kebutuhan aksesibilitas visual dan motorik yang beragam.
+**DompetMe** aims to be easy and comfortable to use for everyone — including beginners, older adults, and users with diverse visual or motor accessibility needs.
 
-## Fitur Aksesibilitas yang Sudah Diterapkan
-- **Kontras Warna Tinggi & Anti-Banding**: Kartu saldo utama menggunakan warna solid dengan kontras teks tinggi agar tetap jelas dibaca di layar mobile maupun monitor desktop.
-- **Tombol Aksi Besar & Jelas**: Tersedia 3 tombol aksi utama di Beranda (**Keluar**, **Masuk**, **Transfer**) dengan ikon dan label teks eksplisit untuk mengurangi kesalahan ketuk dan jumlah langkah.
-- **Mode Gelap & Terang**: Mendukung tema sistem maupun pergantian manual langsung dari AppBar.
-- **Dukungan 10 Bahasa & RTL**: Mendukung 10 bahasa termasuk tata letak kanan-ke-kiri (**RTL**) otomatis untuk Bahasa Arab (`ar`), dengan tombol pengubah bahasa (`🌐`) yang mudah dijangkau di AppBar.
-- **Layout Responsif & Nyaman**: Tampilan otomatis menyesuaikan layar HP (*NavigationBar* bawah) dan layar Desktop (*NavigationRail* samping dengan lebar konten terpusat `maxWidth: 900`).
-- **Mode Privasi**: Menyembunyikan nominal saldo (`Rp ••••••`) dengan satu sentuhan saat berada di tempat umum.
-- **Input Cepat Berbasis Keyboard**: Mendukung pengiriman transaksi cepat dengan tombol *Enter* dari keyboard di desktop maupun HP.
+## Accessibility Features Included
+- **High-Contrast Solid Colors**: Clean, banding-free balance card with strong text contrast on both mobile and desktop screens.
+- **Large, Clear Action Buttons**: 3 prominent Home actions (**Expense**, **Income**, **Transfer**) with icons and explicit text labels reduce taps and mis-taps.
+- **Light & Dark Themes**: Follow system preference or toggle manually from the top bar.
+- **10 Languages, Vector Flags & RTL**: Built-in crisp vector flags (independent of OS emoji fonts) and automatic **RTL** layout for Arabic (`ar`), accessible via the globe icon.
+- **Responsive Layout**: Bottom navigation bar on mobile and centered sidebar layout on desktop.
+- **Privacy Mode**: One-tap button to mask balances in public spaces.
+- **Keyboard Friendly Quick Entry**: Press *Enter* to log transactions quickly on desktop and mobile.
 
-## Rencana Peningkatan
-- Penambahan label `Semantics` yang lebih lengkap untuk pembaca layar (*TalkBack* / *NVDA* / *Orca*).
-- Pengujian skala ukuran font sistem yang lebih besar (`textScaler`).
-- Pintasan keyboard (*keyboard shortcuts*) tambahan untuk navigasi cepat di Linux & Windows.
+## Planned Improvements
+- Expanded `Semantics` labels for screen readers (*TalkBack*, *NVDA*, *Orca*).
+- Improved testing for larger OS font scaling.
+- Additional desktop keyboard shortcuts.
 
-## Masukan & Laporan Aksesibilitas
-Jika Anda menemukan kendala aksesibilitas saat menggunakan **DompetMe**, silakan sampaikan melalui [GitHub Issues](https://github.com/zuperdinzzz/dompetme/issues) dengan keterangan perangkat dan bagian tampilan yang perlu diperbaiki.
+## Accessibility Feedback
+If you encounter any accessibility barriers, please report them via [GitHub Issues](https://github.com/zuperdinzzz/dompetme/issues) with your device details and the affected screen.

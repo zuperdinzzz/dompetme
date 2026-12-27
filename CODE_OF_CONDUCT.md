@@ -1,28 +1,28 @@
 # Code of Conduct
 
-## Komitmen Kami
+## Our Pledge
 
-Kami berkomitmen menciptakan lingkungan komunitas **DompetMe** yang terbuka, ramah, inklusif, dan saling menghormati bagi semua kontributor dan pengguna — tanpa memandang latar belakang, tingkat pengalaman, identitas, bahasa, atau lokasi.
+We are committed to fostering an open, welcoming, inclusive, and respectful community around **DompetMe** for all contributors and users — regardless of background, experience level, identity, language, or location.
 
-## Standar Perilaku
+## Expected Behavior
 
-**Perilaku yang diharapkan:**
-- Menggunakan bahasa yang sopan, konstruktif, dan saling menghargai.
-- Menerima masukan teknis dan kritik secara terbuka.
-- Berfokus pada hal terbaik untuk komunitas dan kualitas aplikasi **DompetMe**.
-- Menghormati privasi dan data pengguna lain.
+**Encouraged:**
+- Using polite, constructive, and respectful language.
+- Gracefully accepting technical feedback and suggestions.
+- Focusing on what is best for the community and **DompetMe**.
+- Respecting the privacy and data of other users.
 
-**Perilaku yang tidak dapat diterima:**
-- Pelecehan, hinaan, diskriminasi, atau serangan pribadi dalam bentuk apa pun.
-- Menyebarkan informasi pribadi (*doxxing*) milik orang lain tanpa izin.
-- Komentar atau tindakan yang bersifat trolling, spam, atau mengganggu kolaborasi.
+**Unacceptable:**
+- Harassment, insults, discrimination, or personal attacks of any kind.
+- Publishing others' private information (*doxxing*) without explicit permission.
+- Trolling, spam, or disruptive behavior.
 
-## Penegakan & Pelaporan
+## Enforcement & Reporting
 
-Maintainer proyek (`@zuperdinzzz`) berhak meninjau, mengedit, atau menghapus komentar, commit, issue, atau pull request yang melanggar pedoman ini.
+The project maintainer (`@zuperdinzzz`) reserves the right to review, edit, or remove comments, commits, issues, or pull requests that violate these guidelines.
 
-Jika Anda mengalami atau menyaksikan perilaku yang tidak pantas, silakan laporkan melalui repository GitHub:
+If you experience or witness unacceptable behavior, please report it via the GitHub repository:
 - **Repository**: [github.com/zuperdinzzz/dompetme](https://github.com/zuperdinzzz/dompetme)
 - **Bio-in-Link**: [zuperdinzzz-blue.vercel.app/html](https://zuperdinzzz-blue.vercel.app/html/)
 
-*Pedoman ini diadaptasi dari prinsip [Contributor Covenant v2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/).*
+*Adapted from the principles of the [Contributor Covenant v2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/).*

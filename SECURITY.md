@@ -1,29 +1,29 @@
 # Security Policy
 
-Keamanan dan privasi data keuangan pengguna adalah prioritas utama **DompetMe**.
+Protecting the security and privacy of user financial data is a top priority for **DompetMe**.
 
-## Versi yang Didukung
+## Supported Versions
 
-| Versi | Status Dukungan Keamanan |
+| Version | Security Support |
 |---|---|
-| `1.4.x` (terbaru) | Didukung |
-| `< 1.4.0` | Tidak didukung (harap perbarui ke rilis terbaru) |
+| `1.4.x` (latest) | Supported |
+| `< 1.4.0` | Unsupported (please upgrade) |
 
-## Melaporkan Celah Keamanan
+## Reporting a Vulnerability
 
-**Mohon jangan membuka Issue publik** untuk melaporkan kerentanan keamanan.
+**Please do not open a public Issue** to report security vulnerabilities.
 
-Laporkan secara privat melalui fitur **GitHub Security Advisories**:
-- [Laporkan Kerentanan Privat](https://github.com/zuperdinzzz/dompetme/security/advisories/new)
+Report privately via **GitHub Security Advisories**:
+- [Submit a Private Vulnerability Report](https://github.com/zuperdinzzz/dompetme/security/advisories/new)
 
-Sertakan detail berikut dalam laporan:
-1. Deskripsi kerentanan dan potensi dampaknya.
-2. Langkah untuk mereproduksi masalah.
-3. Platform & versi aplikasi (Android / Linux / Windows).
+Please include:
+1. A clear description of the vulnerability and its potential impact.
+2. Steps to reproduce the issue.
+3. Affected platform and version (Android / Linux / Windows).
 
-## Praktik Keamanan DompetMe
-- **Local-First Database**: Seluruh data transaksi disimpan lokal di `dompetme.db` pada perangkat pengguna, tanpa dikirim ke server pihak ketiga.
-- **Token Acak Unik Self-Host**: Setiap perangkat menghasilkan token acak unik otomatis (`dm-xxxxxxxxxx`) untuk autentikasi header `x-dompetme-token` pada endpoint `/api/sync` dan `/api/quick`. Gunakan tombol acak ulang jika token diduga bocor.
-- **Jangan Expose Port `8088` Langsung ke Internet Publik**: Untuk sinkronisasi jarak jauh antar jaringan, gunakan jaringan privat terenkripsi seperti **Tailscale** atau **ZeroTier**, bukan port forwarding HTTP polos di router.
-- **Kunci Aplikasi**: Aktifkan **Kunci Sidik Jari (Biometrik)** dan/atau **PIN 4–6 digit** di menu *Pengaturan → Keamanan*.
-- **Kredensial & Keystore**: Jangan pernah menyimpan file keystore (`.jks`) atau OAuth Client Secret di dalam repository publik; gunakan **GitHub Secrets** pada CI/CD.
+## Security Best Practices
+- **Local-First Storage**: All records stay locally on the user's device without third-party cloud servers.
+- **Unique Self-Host Token**: Each device generates a unique random token for self-host sync. Regenerate it anytime if you suspect exposure.
+- **Use Private Networks for Remote Sync**: Prefer encrypted private networks such as **Tailscale** or **ZeroTier** rather than exposing plain HTTP directly to the public internet.
+- **App Lock**: Enable **Fingerprint / Biometric Lock** and/or a **4–6 digit PIN** in *Settings → Security*.
+- **Credentials & Keystores**: Never commit signing keystores or OAuth client secrets to public repositories.
