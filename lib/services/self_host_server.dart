@@ -13,7 +13,7 @@ class SelfHostServer {
   static final SelfHostServer instance = SelfHostServer._();
 
   HttpServer? _server;
-  String _token = 'dompetme123';
+  String _token = '';
   int _port = 8088;
 
   bool get isRunning => _server != null;
@@ -24,16 +24,20 @@ class SelfHostServer {
     final ips = <String>[];
     try {
       for (final iface in await NetworkInterface.list(type: InternetAddressType.IPv4, includeLoopback: false)) {
-        for (final addr in iface.addresses) ips.add(addr.address);
+        for (final addr in iface.addresses) {
+          ips.add(addr.address);
+        }
       }
     } catch (_) {}
     return ips;
   }
 
-  Future<void> start({int port = 8088, String token = 'dompetme123'}) async {
+  Future<void> start({int port = 8088, String? token}) async {
     if (_server != null) return;
     _port = port;
-    _token = token;
+    _token = (token != null && token.trim().isNotEmpty)
+        ? token.trim()
+        : await DbHelper.instance.getOrCreateSelfHostToken();
     final router = shelf_router.Router();
 
     router.get('/', (Request req) async {
@@ -82,6 +86,6 @@ class SelfHostServer {
     _server = await shelf_io.serve(const Pipeline().addMiddleware(logRequests()).addHandler(router.call), InternetAddress.anyIPv4, _port);
   }
 
-  bool _ok(Request req) => _token.isEmpty || req.headers['x-dompetme-token'] == _token;
+  bool _ok(Request req) => _token.isNotEmpty && req.headers['x-dompetme-token'] == _token;
   Future<void> stop() async { await _server?.close(force: true); _server = null; }
 }

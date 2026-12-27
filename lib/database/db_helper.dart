@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
@@ -188,5 +189,19 @@ class DbHelper {
 
   Future<void> deleteSetting(String key) async {
     await (await database).delete('app_settings', where: 'key = ?', whereArgs: [key]);
+  }
+
+  String generateRandomToken() {
+    const chars = 'abcdefghijkmnpqrstuvwxyz23456789';
+    final rnd = Random.secure();
+    return 'dm-' + List.generate(10, (_) => chars[rnd.nextInt(chars.length)]).join();
+  }
+
+  Future<String> getOrCreateSelfHostToken() async {
+    final existing = await getSetting('self_host_token');
+    if (existing != null && existing.trim().isNotEmpty) return existing.trim();
+    final fresh = generateRandomToken();
+    await setSetting('self_host_token', fresh);
+    return fresh;
   }
 }
