@@ -28,7 +28,7 @@ Jika dijalankan di **Android**, HP Anda dapat bertindak langsung sebagai **Self-
 
 1. Pastikan HP Android dan PC (Linux/Windows) berada di **Wi-Fi yang sama** atau terhubung lewat **Tailscale**.
 2. Di **DompetMe Android**: buka tab **Pengaturan** → nyalakan **Self-Host Server (Android)** → catat IP & Port yang tampil (mis. `192.168.6.15:8088`).
-3. Di **DompetMe Desktop (Linux/Windows)**: buka tab **Pengaturan** → masukkan `IP:Port Host Android` dan token (`dompetme123`) → klik **Sync 2-Arah Sekarang**.
+3. Di **DompetMe Desktop (Linux/Windows)**: buka tab **Pengaturan** → masukkan `IP:Port Host Android` dan **Token Unik** yang tampil di layar HP Android → klik **Sync 2-Arah Sekarang**.
 
 ---
 

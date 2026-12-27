@@ -36,7 +36,8 @@ class _SettingsPageState extends State<SettingsPage> {
   static const _githubRepoUrl = "https:" "//github.com/zuperdinzzz/dompetme";
 
   final _hostCtrl = TextEditingController(text: '192.168.6.100:8088');
-  final _tokenCtrl = TextEditingController(text: 'dompetme123');
+  final _syncTokenCtrl = TextEditingController();
+  final _tokenCtrl = TextEditingController();
   final _portCtrl = TextEditingController(text: '8088');
   final _uuid = const Uuid();
 
@@ -56,12 +57,18 @@ class _SettingsPageState extends State<SettingsPage> {
     final avail = await AuthService.instance.isBiometricAvailable();
     final bio = await AuthService.instance.isBiometricEnabled();
     final pin = await AuthService.instance.getPin();
+    final myToken = await DbHelper.instance.getOrCreateSelfHostToken();
+    final savedHost = await DbHelper.instance.getSetting('remote_sync_host');
+    final savedSyncTok = await DbHelper.instance.getSetting('remote_sync_token');
     if (!mounted) return;
     setState(() {
       _account = acc;
       _bioAvailable = avail;
       _bioEnabled = bio;
       _pin = pin;
+      _tokenCtrl.text = myToken;
+      if (savedHost != null && savedHost.isNotEmpty) _hostCtrl.text = savedHost;
+      if (savedSyncTok != null && savedSyncTok.isNotEmpty) _syncTokenCtrl.text = savedSyncTok;
     });
   }
 
@@ -70,7 +77,6 @@ class _SettingsPageState extends State<SettingsPage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
       children: [
-        // KARTU AKUN GOOGLE / LOKAL
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -122,8 +128,6 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ),
         const SizedBox(height: 12),
-
-        // KARTU KEAMANAN: FINGERPRINT & PIN
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -163,7 +167,6 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ),
         const SizedBox(height: 14),
-
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Text('Dompet Saya', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
           FilledButton.tonalIcon(onPressed: _addWallet, icon: const Icon(Icons.add, size: 18), label: const Text('Tambah')),
@@ -178,7 +181,6 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             )),
         const SizedBox(height: 12),
-
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -189,7 +191,33 @@ class _SettingsPageState extends State<SettingsPage> {
               Row(children: [
                 Expanded(child: TextField(controller: _portCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Port'))),
                 const SizedBox(width: 10),
-                Expanded(flex: 2, child: TextField(controller: _tokenCtrl, decoration: const InputDecoration(labelText: 'Token Keamanan'))),
+                Expanded(
+                  flex: 2,
+                  child: TextField(
+                    controller: _tokenCtrl,
+                    decoration: InputDecoration(
+                      labelText: 'Token Unik Perangkat',
+                      suffixIcon: IconButton(
+                        tooltip: 'Acak Token Baru',
+                        icon: const Icon(Icons.refresh, size: 18),
+                        onPressed: () async {
+                          final fresh = DbHelper.instance.generateRandomToken();
+                          _tokenCtrl.text = fresh;
+                          await DbHelper.instance.setSetting('self_host_token', fresh);
+                          if (SelfHostServer.instance.isRunning) {
+                            await SelfHostServer.instance.stop();
+                            await SelfHostServer.instance.start(port: int.tryParse(_portCtrl.text.trim()) ?? 8088, token: fresh);
+                            widget.onServerChanged();
+                          }
+                          if (mounted) setState(() {});
+                        },
+                      ),
+                    ),
+                    onChanged: (v) {
+                      if (v.trim().isNotEmpty) DbHelper.instance.setSetting('self_host_token', v.trim());
+                    },
+                  ),
+                ),
               ]),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -197,7 +225,10 @@ class _SettingsPageState extends State<SettingsPage> {
                 value: SelfHostServer.instance.isRunning,
                 onChanged: (val) async {
                   if (val) {
-                    await SelfHostServer.instance.start(port: int.tryParse(_portCtrl.text.trim()) ?? 8088, token: _tokenCtrl.text.trim());
+                    final tok = _tokenCtrl.text.trim().isEmpty ? await DbHelper.instance.getOrCreateSelfHostToken() : _tokenCtrl.text.trim();
+                    _tokenCtrl.text = tok;
+                    await DbHelper.instance.setSetting('self_host_token', tok);
+                    await SelfHostServer.instance.start(port: int.tryParse(_portCtrl.text.trim()) ?? 8088, token: tok);
                   } else {
                     await SelfHostServer.instance.stop();
                   }
@@ -212,22 +243,25 @@ class _SettingsPageState extends State<SettingsPage> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(color: Colors.teal.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
-                    child: Text('Host aktif:\n${(snap.data ?? []).map((ip) => 'http://$ip:${SelfHostServer.instance.port}').join('\n')}',
-                        style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
+                    child: SelectableText(
+                      'Alamat Host:\n${(snap.data ?? []).map((ip) => 'http://$ip:${SelfHostServer.instance.port}').join('\n')}\nToken: ${SelfHostServer.instance.token}',
+                      style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                    ),
                   ),
                 ),
             ]),
           ),
         ),
         const SizedBox(height: 12),
-
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Sinkronisasi ke Host Android', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
               const SizedBox(height: 10),
-              TextField(controller: _hostCtrl, decoration: const InputDecoration(labelText: 'IP:Port Host Android')),
+              TextField(controller: _hostCtrl, decoration: const InputDecoration(labelText: 'IP:Port Host Android', hintText: '192.168.6.15:8088')),
+              const SizedBox(height: 8),
+              TextField(controller: _syncTokenCtrl, decoration: const InputDecoration(labelText: 'Token dari HP Android', hintText: 'dm-xxxxxxxxxx')),
               const SizedBox(height: 10),
               SizedBox(
                 width: double.infinity,
@@ -235,7 +269,11 @@ class _SettingsPageState extends State<SettingsPage> {
                   onPressed: () async {
                     final messenger = ScaffoldMessenger.of(context);
                     try {
-                      final msg = await SyncClient.syncWithAndroidHost(hostAddress: _hostCtrl.text.trim(), token: _tokenCtrl.text.trim());
+                      final host = _hostCtrl.text.trim();
+                      final tok = _syncTokenCtrl.text.trim();
+                      await DbHelper.instance.setSetting('remote_sync_host', host);
+                      await DbHelper.instance.setSetting('remote_sync_token', tok);
+                      final msg = await SyncClient.syncWithAndroidHost(hostAddress: host, token: tok);
                       await widget.onReload();
                       messenger.showSnackBar(SnackBar(content: Text(msg)));
                     } catch (e) {
@@ -256,7 +294,6 @@ class _SettingsPageState extends State<SettingsPage> {
           Expanded(child: OutlinedButton.icon(onPressed: _restoreJson, icon: const Icon(Icons.restore), label: const Text('Restore JSON'))),
         ]),
         const SizedBox(height: 16),
-
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -265,7 +302,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.asset('assets/icon.png', width: 44, height: 44)),
                 const SizedBox(width: 12),
                 const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('DompetMe v1.2.0', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  Text('DompetMe v1.2.1', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                   Text('GitHub: @$_githubOwner'),
                 ]),
               ]),
@@ -312,13 +349,13 @@ class _SettingsPageState extends State<SettingsPage> {
     await showDialog(context: context, builder: (ctx) => AlertDialog(
       title: const Text('Konfigurasi Google OAuth'),
       content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Masukkan Client ID dari Google Cloud Console (APIs & Services > Credentials):', style: TextStyle(fontSize: 12)),
+        const Text('Opsional untuk override Client ID bawaan:', style: TextStyle(fontSize: 12)),
         const SizedBox(height: 10),
-        TextField(controller: webCtrl, decoration: const InputDecoration(labelText: 'Web Client ID (Untuk Android)')),
+        TextField(controller: webCtrl, decoration: const InputDecoration(labelText: 'Web Client ID (Android)')),
         const SizedBox(height: 8),
         TextField(controller: deskCtrl, decoration: const InputDecoration(labelText: 'Desktop Client ID (Linux/Windows)')),
         const SizedBox(height: 8),
-        TextField(controller: secCtrl, decoration: const InputDecoration(labelText: 'Desktop Client Secret (Opsional)')),
+        TextField(controller: secCtrl, decoration: const InputDecoration(labelText: 'Desktop Client Secret')),
       ])),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
