@@ -1,11 +1,14 @@
 <div align="center">
   <img src="assets/icon.png" alt="DompetMe Logo" width="96" height="96" />
   <h1>DompetMe</h1>
+  <p><strong>🇮🇩 Bahasa Indonesia</strong> • <a href="README.en.md">🇺🇸 English</a></p>
+  
   <p><strong>Aplikasi Manajemen Keuangan Pribadi Local-First &amp; Self-Hosted</strong></p>
   <p>Tersedia untuk <strong>Android</strong>, <strong>Linux</strong>, dan <strong>Windows</strong> dengan penyimpanan lokal pribadi — tanpa cloud pihak ketiga.</p>
   <p>
     <a href="https://github.com/zuperdinzzz/dompetme/releases"><strong>Download Rilis (v1.4.2)</strong></a> •
-    <a href="https://zuperdinzzz-blue.vercel.app/html/"><strong>Bio-in-Link / Website</strong></a> •
+    <a href="https://dompetme-web.vercel.app/"><strong>Website</strong></a> •
+    <a href="https://zuperdinzzz-blue.vercel.app/html/"><strong>Bio-in-Link</strong></a> •
     <a href="https://github.com/zuperdinzzz/dompetme"><strong>GitHub</strong></a>
   </p>
 </div>
