@@ -75,13 +75,104 @@ Saat **Self-Host Server** diaktifkan (default port `8088`), aplikasi menyediakan
 
 ## Instalasi & Build
 
-### Unduh Rilis Siap Pakai
-Unduh versi terbaru di halaman **[GitHub Releases](https://github.com/zuperdinzzz/dompetme/releases)**:
-- **Android**: `dompetme-android-v1.4.0.apk` *(package: `id.my.dompetme`)*
-- **Linux x64**: `dompetme-linux-x64-v1.4.0.tar.gz` *(ekstrak & jalankan `./dompetme`)*
-- **Windows x64**: `dompetme-windows-x64-v1.4.0.zip` *(ekstrak seluruh folder & jalankan `dompetme.exe`)*
+Unduh file rilis terbaru di halaman **[GitHub Releases](https://github.com/zuperdinzzz/dompetme/releases)**.
 
-### Build Manual dari Source
+### 1. Android (`.apk`)
+*Package ID: `id.my.dompetme` (Android 6.0+)*
+
+**Cara Langsung di HP (Paling Mudah):**
+1. Buka **[GitHub Releases](https://github.com/zuperdinzzz/dompetme/releases)** di browser HP Android.
+2. Unduh file **`dompetme-android-v1.4.0.apk`**.
+3. Ketuk file APK yang selesai diunduh → izinkan **Install aplikasi dari sumber tidak dikenal** jika diminta → ketuk **Install**.
+
+**Cara via ADB (USB atau Wireless Debugging):**
+~~~bash
+# Hubungkan perangkat (jika memakai Wireless Debugging)
+adb connect <IP_HP>:<PORT>
+
+# Install APK
+adb install -r dompetme-android-v1.4.0.apk
+~~~
+
+**Catatan Update & Troubleshooting Android:**
+- Jika muncul **`INSTALL_FAILED_UPDATE_INCOMPATIBLE`**: lakukan **Backup JSON** (atau **Sync** ke Desktop) terlebih dahulu, lalu uninstall versi lama (`adb uninstall id.my.dompetme`) sebelum menginstall versi baru.
+- Pada HP **Xiaomi / Redmi / POCO (MIUI/HyperOS)** jika muncul **`INSTALL_FAILED_USER_RESTRICTED`**: nyalakan layar HP, aktifkan **Pasang melalui USB (Install via USB)** di *Opsi developer*, lalu tap **Izinkan / Install** saat popup muncul.
+
+---
+
+### 2. Windows (`.exe`)
+*Windows 10 / 11 (64-bit)*
+
+1. Unduh file **`dompetme-windows-x64-v1.4.0.zip`** dari **[GitHub Releases](https://github.com/zuperdinzzz/dompetme/releases)**.
+2. **Ekstrak seluruh isi ZIP** ke satu folder (mis. `C:\Program Files\DompetMe` atau `Documents\DompetMe`).
+   > **Penting:** Jangan hanya menyalin file `dompetme.exe` sendirian — semua file `.dll` dan folder `data/` di dalamnya wajib berada di folder yang sama.
+3. Jalankan **`dompetme.exe`**.
+   - Jika muncul peringatan **Windows Defender SmartScreen** (*Windows protected your PC*), klik **More info** → **Run anyway**.
+4. *(Opsional)* Klik kanan `dompetme.exe` → **Send to → Desktop (create shortcut)** atau **Pin to Taskbar** agar mudah dibuka kapan saja.
+
+---
+
+### 3. Linux (Linux Mint / Ubuntu / Debian / Arch / Fedora)
+*Linux x86_64*
+
+**Cara Menjalankan Cepat:**
+1. Unduh **`dompetme-linux-x64-v1.4.0.tar.gz`** dari **[GitHub Releases](https://github.com/zuperdinzzz/dompetme/releases)**.
+2. Ekstrak dan jalankan:
+~~~bash
+mkdir -p ~/dompetme-app
+tar -xzf dompetme-linux-x64-v1.4.0.tar.gz -C ~/dompetme-app
+chmod +x ~/dompetme-app/dompetme
+~/dompetme-app/dompetme
+~~~
+
+**Cara Memasang Permanen ke Menu Desktop (Linux Mint / Ubuntu):**
+~~~bash
+mkdir -p ~/.local/share/dompetme-app ~/.local/share/applications ~/.local/bin
+tar -xzf dompetme-linux-x64-v1.4.0.tar.gz -C ~/.local/share/dompetme-app
+chmod +x ~/.local/share/dompetme-app/dompetme
+ln -sf ~/.local/share/dompetme-app/dompetme ~/.local/bin/dompetme
+
+cat << EOF_DESKTOP > ~/.local/share/applications/dompetme.desktop
+[Desktop Entry]
+Name=DompetMe
+Comment=Manajemen Keuangan Pribadi Self-Hosted
+Exec=$HOME/.local/share/dompetme-app/dompetme
+Icon=$HOME/.local/share/dompetme-app/data/flutter_assets/assets/icon.png
+Terminal=false
+Type=Application
+Categories=Office;Finance;Utility;
+StartupWMClass=dompetme
+EOF_DESKTOP
+
+chmod +x ~/.local/share/applications/dompetme.desktop
+update-desktop-database ~/.local/share/applications 2>/dev/null || true
+~~~
+Setelah selesai, buka **Menu Aplikasi → ketik `DompetMe`** (atau jalankan `dompetme` dari terminal).
+
+**Dependensi Runtime Linux (jika aplikasi gagal terbuka):**
+~~~bash
+# Ubuntu / Linux Mint / Debian
+sudo apt update && sudo apt install -y libgtk-3-0 libsqlite3-0
+~~~
+
+**Cara Uninstall dari Linux:**
+~~~bash
+rm -rf ~/.local/share/dompetme-app ~/.local/share/applications/dompetme.desktop ~/.local/bin/dompetme
+~~~
+
+---
+
+### 4. Perangkat Lain (macOS / iOS / Chromebook / Browser)
+- **Web Dashboard Mini (Semua Perangkat)**: Saat **Self-Host Server** di aplikasi Android aktif, buka browser di perangkat mana saja yang berada di jaringan Wi-Fi / Tailscale yang sama ke **`http://<IP-ANDROID>:8088`** untuk melihat ringkasan *Net Worth* dan 25 transaksi terbaru.
+- **macOS (Build Sendiri di Mac)**:
+~~~bash
+flutter pub get
+flutter build macos --release
+~~~
+
+---
+
+### 5. Build Manual dari Source & GitHub Actions
 ~~~bash
 git clone https://github.com/zuperdinzzz/dompetme.git
 cd dompetme
@@ -92,7 +183,6 @@ flutter build linux --release    # Linux (butuh clang, cmake, ninja-build, libgt
 flutter build windows --release  # Windows (Visual Studio C++ workload)
 ~~~
 
-### Build Otomatis (GitHub Actions)
 Setiap `push` ke branch `main` otomatis mem-build **APK Android**, **Linux x64**, dan **Windows x64** melalui `.github/workflows/build.yml`. Jika ingin menanamkan Google OAuth Client ID saat build CI, tambahkan GitHub Secrets berikut:
 - `GOOGLE_WEB_CLIENT_ID` *(Web Client ID untuk Android)*
 - `GOOGLE_DESKTOP_CLIENT_ID` *(Desktop Client ID untuk Linux & Windows)*
