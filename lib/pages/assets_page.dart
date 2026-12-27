@@ -99,7 +99,7 @@ class _AssetsPageState extends State<AssetsPage> {
         return Card(
           child: ListTile(
             title: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Text(c.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+              Text(L10n.translateCategory(widget.lang, c.name), style: const TextStyle(fontWeight: FontWeight.w600)),
               Text(limit <= 0 ? t('unlimited') : (spent > limit ? t('over_limit') : '${(ratio * 100).toStringAsFixed(0)}%'), style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
             ]),
             subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -119,7 +119,7 @@ class _AssetsPageState extends State<AssetsPage> {
         _topAction(t('tab_pocket'), _addPocket),
         if (widget.pockets.isEmpty) _empty(t('empty_pocket')),
         ...widget.pockets.map((pk) => Card(child: ListTile(
-          title: Text(pk.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+          title: Text(L10n.translatePocket(widget.lang, pk.name), style: const TextStyle(fontWeight: FontWeight.w600)),
           subtitle: Text('${_walletName(pk.walletId)} • ${widget.money(pk.monthlyBudget)}'),
           trailing: Text('${t('remaining')} ${widget.money(pk.currentBalance)}', style: TextStyle(fontWeight: FontWeight.bold, color: pk.currentBalance <= pk.lowThreshold ? Colors.red : Colors.teal)),
         ))),
@@ -176,7 +176,7 @@ class _AssetsPageState extends State<AssetsPage> {
         if (widget.recurring.isEmpty) _empty(t('empty_rec')),
         ...widget.recurring.map((r) => Card(child: ListTile(
           title: Text(r.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-          subtitle: Text('${widget.money(r.amount)} / ${r.intervalDays}d • ${r.nextDueDate.substring(0, 10)}'),
+          subtitle: Text('${widget.money(r.amount)} / ${r.intervalDays}${t('days_short')} • ${r.nextDueDate.substring(0, 10)}'),
           trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () async { await DbHelper.instance.softDelete('recurring_rules', r.id); widget.onReload(); }),
         ))),
       ];
@@ -186,8 +186,8 @@ class _AssetsPageState extends State<AssetsPage> {
   Future<void> _editBudget(CategoryItem c) async {
     final ctrl = TextEditingController(text: c.budgetLimit.toStringAsFixed(0));
     await showDialog(context: context, builder: (ctx) => AlertDialog(
-      title: Text(c.name),
-      content: TextField(controller: ctrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('amount'))),
+      title: Text(L10n.translateCategory(widget.lang, c.name)),
+      content: TextField(controller: ctrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: '${t('amount')} (${L10n.currencySymbol(widget.lang).trim()})')),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('cancel'))),
         FilledButton(onPressed: () async { await DbHelper.instance.upsertCategory(CategoryItem(id: c.id, name: c.name, type: c.type, budgetLimit: double.tryParse(ctrl.text) ?? 0, updatedAt: DateTime.now().toUtc().toIso8601String())); if (ctx.mounted) Navigator.pop(ctx); widget.onReload(); }, child: Text(t('save'))),
@@ -206,7 +206,7 @@ class _AssetsPageState extends State<AssetsPage> {
         const SizedBox(height: 8),
         TextField(controller: nCtrl, decoration: InputDecoration(labelText: t('note'))),
         const SizedBox(height: 8),
-        TextField(controller: bCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('amount'))),
+        TextField(controller: bCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: '${t('amount')} (${L10n.currencySymbol(widget.lang).trim()})')),
       ]),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('cancel'))),
@@ -222,7 +222,7 @@ class _AssetsPageState extends State<AssetsPage> {
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         TextField(controller: nCtrl, decoration: InputDecoration(labelText: t('note'))),
         const SizedBox(height: 8),
-        TextField(controller: tCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('amount'))),
+        TextField(controller: tCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: '${t('amount')} (${L10n.currencySymbol(widget.lang).trim()})')),
       ]),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('cancel'))),
@@ -235,7 +235,7 @@ class _AssetsPageState extends State<AssetsPage> {
     final ctrl = TextEditingController();
     await showDialog(context: context, builder: (ctx) => AlertDialog(
       title: Text(g.name),
-      content: TextField(controller: ctrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('amount'))),
+      content: TextField(controller: ctrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: '${t('amount')} (${L10n.currencySymbol(widget.lang).trim()})')),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('cancel'))),
         FilledButton(onPressed: () async { final a = double.tryParse(ctrl.text) ?? 0; if (a <= 0) return; await DbHelper.instance.upsertGoal(SavingsGoal(id: g.id, name: g.name, targetAmount: g.targetAmount, savedAmount: g.savedAmount + a, deadline: g.deadline, updatedAt: DateTime.now().toUtc().toIso8601String())); if (ctx.mounted) Navigator.pop(ctx); widget.onReload(); }, child: Text(t('add'))),
@@ -252,9 +252,9 @@ class _AssetsPageState extends State<AssetsPage> {
         const SizedBox(height: 8),
         TextField(controller: gCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'gram')),
         const SizedBox(height: 8),
-        TextField(controller: bCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: '${t('amount')} (Buy)')),
+        TextField(controller: bCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('buy_price'))),
         const SizedBox(height: 8),
-        TextField(controller: cCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: '${t('amount')} (Now)')),
+        TextField(controller: cCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('now_price'))),
       ]),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('cancel'))),
@@ -267,7 +267,7 @@ class _AssetsPageState extends State<AssetsPage> {
     final ctrl = TextEditingController(text: au.currentPricePerGram.toStringAsFixed(0));
     await showDialog(context: context, builder: (ctx) => AlertDialog(
       title: Text(au.label),
-      content: TextField(controller: ctrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('amount'))),
+      content: TextField(controller: ctrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: '${t('amount')} (${L10n.currencySymbol(widget.lang).trim()})')),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('cancel'))),
         FilledButton(onPressed: () async { await DbHelper.instance.upsertGold(GoldHolding(id: au.id, label: au.label, grams: au.grams, buyPricePerGram: au.buyPricePerGram, currentPricePerGram: double.tryParse(ctrl.text) ?? au.currentPricePerGram, updatedAt: DateTime.now().toUtc().toIso8601String())); if (ctx.mounted) Navigator.pop(ctx); widget.onReload(); }, child: Text(t('save'))),
@@ -285,7 +285,7 @@ class _AssetsPageState extends State<AssetsPage> {
         const SizedBox(height: 8),
         TextField(controller: nCtrl, decoration: InputDecoration(labelText: t('note'))),
         const SizedBox(height: 8),
-        TextField(controller: aCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('amount'))),
+        TextField(controller: aCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: '${t('amount')} (${L10n.currencySymbol(widget.lang).trim()})')),
       ]),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('cancel'))),
@@ -298,7 +298,7 @@ class _AssetsPageState extends State<AssetsPage> {
     final ctrl = TextEditingController(text: d.remaining.toStringAsFixed(0));
     await showDialog(context: context, builder: (ctx) => AlertDialog(
       title: Text(d.personOrName),
-      content: TextField(controller: ctrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('amount'))),
+      content: TextField(controller: ctrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: '${t('amount')} (${L10n.currencySymbol(widget.lang).trim()})')),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('cancel'))),
         FilledButton(onPressed: () async { final p = double.tryParse(ctrl.text) ?? 0; if (p <= 0) return; await DbHelper.instance.upsertDebt(DebtItem(id: d.id, personOrName: d.personOrName, kind: d.kind, totalAmount: d.totalAmount, paidAmount: d.paidAmount + p, dueDate: d.dueDate, note: d.note, updatedAt: DateTime.now().toUtc().toIso8601String())); if (ctx.mounted) Navigator.pop(ctx); widget.onReload(); }, child: Text(t('save'))),
@@ -318,9 +318,9 @@ class _AssetsPageState extends State<AssetsPage> {
         const SizedBox(height: 8),
         TextField(controller: tCtrl, decoration: InputDecoration(labelText: t('note'))),
         const SizedBox(height: 8),
-        TextField(controller: aCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('amount'))),
+        TextField(controller: aCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: '${t('amount')} (${L10n.currencySymbol(widget.lang).trim()})')),
         const SizedBox(height: 8),
-        TextField(controller: dCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Days')),
+        TextField(controller: dCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('days_label'))),
       ]),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('cancel'))),

@@ -169,8 +169,8 @@ class _SettingsPageState extends State<SettingsPage> {
         const SizedBox(height: 6),
         ...widget.wallets.map((w) => Card(child: ListTile(
           leading: CircleAvatar(radius: 14, backgroundColor: Color(w.colorValue)),
-          title: Text(w.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-          subtitle: Text(w.type),
+          title: Text(L10n.translateWallet(widget.lang, w.name), style: const TextStyle(fontWeight: FontWeight.w600)),
+          subtitle: Text(L10n.translateWalletType(widget.lang, w.type)),
           trailing: Text(widget.money(w.currentBalance), style: const TextStyle(fontWeight: FontWeight.bold)),
         ))),
         const SizedBox(height: 12),
@@ -449,9 +449,9 @@ class _SettingsPageState extends State<SettingsPage> {
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         TextField(controller: nCtrl, decoration: InputDecoration(labelText: t('wallet'))),
         const SizedBox(height: 8),
-        DropdownButtonFormField<String>(initialValue: type, items: ['Tunai', 'Bank', 'E-Wallet', 'Kartu'].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: (v) => setD(() => type = v!)),
+        DropdownButtonFormField<String>(initialValue: type, items: ['Tunai', 'Bank', 'E-Wallet', 'Kartu'].map((e) => DropdownMenuItem(value: e, child: Text(L10n.translateWalletType(widget.lang, e)))).toList(), onChanged: (v) => setD(() => type = v!)),
         const SizedBox(height: 8),
-        TextField(controller: bCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('amount'))),
+        TextField(controller: bCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: '${t('amount')} (${L10n.currencySymbol(widget.lang).trim()})')),
       ]),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('cancel'))),

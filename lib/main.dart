@@ -123,7 +123,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   String _searchQuery = '', _filterType = 'all';
   final _quickCtrl = TextEditingController();
-  final _fmt = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
   final _uuid = const Uuid();
 
   String t(String k) => L10n.t(widget.lang, k);
@@ -186,7 +185,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     });
   }
 
-  String _money(double val) => _privacyMode ? 'Rp ••••••' : _fmt.format(val);
+  String _money(double val) => _privacyMode ? L10n.maskedMoney(widget.lang) : L10n.formatMoney(widget.lang, val);
   double get _walletTotal => _wallets.fold(0.0, (s, w) => s + w.currentBalance);
   double get _goldTotal => _gold.fold(0.0, (s, g) => s + g.currentValue);
   double get _recvTotal => _debts.where((d) => d.kind == 'receivable').fold(0.0, (s, d) => s + d.remaining);
@@ -201,8 +200,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     }).fold(0.0, (s, tx) => s + tx.amount);
   }
 
-  String _walletName(String? id) => _wallets.where((w) => w.id == id).firstOrNull?.name ?? '-';
-  String _categoryName(String? id) => _categories.where((c) => c.id == id).firstOrNull?.name ?? t('category');
+  String _walletName(String? id) { final n = _wallets.where((w) => w.id == id).firstOrNull?.name; return n == null ? '-' : L10n.translateWallet(widget.lang, n); }
+  String _categoryName(String? id) { final n = _categories.where((c) => c.id == id).firstOrNull?.name; return n == null ? t('category') : L10n.translateCategory(widget.lang, n); }
 
   Future<void> _submitQuickEntry() async {
     if (_wallets.isEmpty) return;
@@ -337,7 +336,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             ),
           ),
           if (lowPockets.isNotEmpty)
-            Card(color: Colors.orange.withValues(alpha: 0.12), child: ListTile(dense: true, leading: const Icon(Icons.warning_amber_rounded, color: Colors.orange), title: Text('${t('low_pockets')}: ${lowPockets.map((e) => e.name).join(', ')}'))),
+            Card(color: Colors.orange.withValues(alpha: 0.12), child: ListTile(dense: true, leading: const Icon(Icons.warning_amber_rounded, color: Colors.orange), title: Text('${t('low_pockets')}: ${lowPockets.map((e) => L10n.translatePocket(widget.lang, e.name)).join(', ')}'))),
           const SizedBox(height: 14),
           Text(t('wallets'), style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
@@ -350,7 +349,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               itemBuilder: (_, i) {
                 final w = _wallets[i];
                 return SizedBox(width: 165, child: Card(margin: EdgeInsets.zero, child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  Row(children: [CircleAvatar(radius: 5, backgroundColor: Color(w.colorValue)), const SizedBox(width: 6), Expanded(child: Text(w.name, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)))]),
+                  Row(children: [CircleAvatar(radius: 5, backgroundColor: Color(w.colorValue)), const SizedBox(width: 6), Expanded(child: Text(L10n.translateWallet(widget.lang, w.name), overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)))]),
                   Text(_money(w.currentBalance), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                 ]))));
               },
@@ -474,20 +473,20 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           SegmentedButton<String>(segments: [ButtonSegment(value: 'expense', label: Text(t('out_short'))), ButtonSegment(value: 'income', label: Text(t('in_short'))), ButtonSegment(value: 'transfer', label: Text(t('transfer')))], selected: {txType}, onSelectionChanged: (s) => setSheet(() => txType = s.first)),
           const SizedBox(height: 12),
-          TextField(controller: amountCtrl, keyboardType: TextInputType.number, autofocus: true, decoration: InputDecoration(labelText: t('amount'))),
+          TextField(controller: amountCtrl, keyboardType: TextInputType.number, autofocus: true, decoration: InputDecoration(labelText: '${t('amount')} (${L10n.currencySymbol(widget.lang).trim()})')),
           const SizedBox(height: 10),
-          DropdownButtonFormField<String>(initialValue: walletId, decoration: InputDecoration(labelText: txType == 'transfer' ? t('from_wallet') : t('wallet')), items: _wallets.map((w) => DropdownMenuItem(value: w.id, child: Text(w.name))).toList(), onChanged: (v) => setSheet(() => walletId = v!)),
+          DropdownButtonFormField<String>(initialValue: walletId, decoration: InputDecoration(labelText: txType == 'transfer' ? t('from_wallet') : t('wallet')), items: _wallets.map((w) => DropdownMenuItem(value: w.id, child: Text(L10n.translateWallet(widget.lang, w.name)))).toList(), onChanged: (v) => setSheet(() => walletId = v!)),
           if (walletPockets.isNotEmpty && txType != 'transfer') ...[
             const SizedBox(height: 10),
-            DropdownButtonFormField<String?>(initialValue: pocketId, decoration: InputDecoration(labelText: t('pocket_opt')), items: [DropdownMenuItem<String?>(value: null, child: Text(t('no_pocket'))), ...walletPockets.map((pk) => DropdownMenuItem<String?>(value: pk.id, child: Text(pk.name)))], onChanged: (v) => setSheet(() => pocketId = v)),
+            DropdownButtonFormField<String?>(initialValue: pocketId, decoration: InputDecoration(labelText: t('pocket_opt')), items: [DropdownMenuItem<String?>(value: null, child: Text(t('no_pocket'))), ...walletPockets.map((pk) => DropdownMenuItem<String?>(value: pk.id, child: Text(L10n.translatePocket(widget.lang, pk.name))))], onChanged: (v) => setSheet(() => pocketId = v)),
           ],
           const SizedBox(height: 10),
           if (txType == 'transfer') ...[
-            DropdownButtonFormField<String>(initialValue: toWalletId, decoration: InputDecoration(labelText: t('to_wallet')), items: _wallets.map((w) => DropdownMenuItem(value: w.id, child: Text(w.name))).toList(), onChanged: (v) => setSheet(() => toWalletId = v)),
+            DropdownButtonFormField<String>(initialValue: toWalletId, decoration: InputDecoration(labelText: t('to_wallet')), items: _wallets.map((w) => DropdownMenuItem(value: w.id, child: Text(L10n.translateWallet(widget.lang, w.name)))).toList(), onChanged: (v) => setSheet(() => toWalletId = v)),
             const SizedBox(height: 10),
             TextField(controller: adminCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('admin_fee'))),
           ] else
-            DropdownButtonFormField<String>(initialValue: categoryId, decoration: InputDecoration(labelText: t('category')), items: cats.map((c) => DropdownMenuItem(value: c.id, child: Text(c.name))).toList(), onChanged: (v) => setSheet(() => categoryId = v)),
+            DropdownButtonFormField<String>(initialValue: categoryId, decoration: InputDecoration(labelText: t('category')), items: cats.map((c) => DropdownMenuItem(value: c.id, child: Text(L10n.translateCategory(widget.lang, c.name)))).toList(), onChanged: (v) => setSheet(() => categoryId = v)),
           const SizedBox(height: 10),
           TextField(controller: noteCtrl, decoration: InputDecoration(labelText: t('note'))),
           const SizedBox(height: 14),
