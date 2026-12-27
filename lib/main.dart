@@ -8,7 +8,9 @@ import 'package:uuid/uuid.dart';
 import 'database/db_helper.dart';
 import 'models/finance_models.dart';
 import 'pages/assets_page.dart';
+import 'pages/lock_screen.dart';
 import 'pages/settings_page.dart';
+import 'services/auth_service.dart';
 import 'services/self_host_server.dart';
 import 'utils/quick_parser.dart';
 
@@ -78,10 +80,12 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _tabIndex = 0;
   bool _privacyMode = false;
   bool _loading = true;
+  bool _locked = false;
+  UserAccount? _account;
 
   List<Wallet> _wallets = [];
   List<Pocket> _pockets = [];
@@ -101,7 +105,30 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void initState() {
     super.initState();
-    _reloadData();
+    WidgetsBinding.instance.addObserver(this);
+    _initLockAndData();
+  }
+
+  
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) async {
+    if (state == AppLifecycleState.paused && !AuthService.instance.isPromptOpen) {
+      if (await AuthService.instance.isLockEnabled() && mounted) {
+        setState(() => _locked = true);
+      }
+    }
+  }
+
+  Future<void> _initLockAndData() async {
+    final locked = await AuthService.instance.isLockEnabled();
+    if (mounted) setState(() => _locked = locked);
+    await _reloadData();
   }
 
   Future<void> _reloadData() async {
@@ -114,10 +141,11 @@ class _HomeShellState extends State<HomeShell> {
     final d = await DbHelper.instance.getDebts();
     final au = await DbHelper.instance.getGoldHoldings();
     final r = await DbHelper.instance.getRecurringRules();
+    final acc = await AuthService.instance.getSavedAccount();
     if (!mounted) return;
     setState(() {
       _wallets = w; _pockets = pk; _categories = c; _transactions = t;
-      _goals = g; _debts = d; _gold = au; _recurring = r; _loading = false;
+      _goals = g; _debts = d; _gold = au; _recurring = r; _account = acc; _loading = false;
     });
   }
 
@@ -158,12 +186,13 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    if (_locked) return LockScreen(onUnlocked: () => setState(() => _locked = false));
     final isDesktop = MediaQuery.of(context).size.width >= 800;
     final pages = [
       _buildDashboard(),
       _buildTransactionsPage(),
       AssetsPage(wallets: _wallets, pockets: _pockets, categories: _categories, transactions: _transactions, goals: _goals, debts: _debts, gold: _gold, recurring: _recurring, money: _money, onReload: _reloadData),
-      SettingsPage(wallets: _wallets, money: _money, onReload: _reloadData, onServerChanged: () => setState(() {})),
+      SettingsPage(wallets: _wallets, money: _money, onReload: _reloadData, onServerChanged: () => setState(() {}), onLockNow: () => setState(() => _locked = true)),
     ];
 
     return Scaffold(
@@ -173,7 +202,7 @@ class _HomeShellState extends State<HomeShell> {
         title: Row(children: [
           ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.asset('assets/icon.png', width: 28, height: 28)),
           const SizedBox(width: 10),
-          const Text('DompetMe', style: TextStyle(fontWeight: FontWeight.bold)),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('DompetMe', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)), if (_account != null) Text(_account!.email, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11))]),
         ]),
         actions: [
           if (SelfHostServer.instance.isRunning)

@@ -27,12 +27,13 @@ class DbHelper {
     }
     return openDatabase(
       await getDbFilePath(),
-      version: 2,
+      version: 3,
       onCreate: (db, _) async {
         await _createAllTables(db);
         await _seedDefaultData(db);
       },
       onUpgrade: (db, oldV, _) async {
+        if (oldV < 3) { await db.execute('CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)'); }
         if (oldV < 2) {
           await _createAllTables(db);
           try { await db.execute('ALTER TABLE transactions ADD COLUMN pocket_id TEXT'); } catch (_) {}
@@ -49,6 +50,7 @@ class DbHelper {
     await db.execute('CREATE TABLE IF NOT EXISTS goals (id TEXT PRIMARY KEY, name TEXT NOT NULL, target_amount REAL NOT NULL, saved_amount REAL NOT NULL DEFAULT 0, deadline TEXT, updated_at TEXT NOT NULL, is_deleted INTEGER NOT NULL DEFAULT 0)');
     await db.execute('CREATE TABLE IF NOT EXISTS debts (id TEXT PRIMARY KEY, person_or_name TEXT NOT NULL, kind TEXT NOT NULL, total_amount REAL NOT NULL, paid_amount REAL NOT NULL DEFAULT 0, due_date TEXT, note TEXT, updated_at TEXT NOT NULL, is_deleted INTEGER NOT NULL DEFAULT 0)');
     await db.execute('CREATE TABLE IF NOT EXISTS gold_holdings (id TEXT PRIMARY KEY, label TEXT NOT NULL, grams REAL NOT NULL, buy_price_per_gram REAL NOT NULL, current_price_per_gram REAL NOT NULL, updated_at TEXT NOT NULL, is_deleted INTEGER NOT NULL DEFAULT 0)');
+    await db.execute('CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
     await db.execute('CREATE TABLE IF NOT EXISTS recurring_rules (id TEXT PRIMARY KEY, title TEXT NOT NULL, type TEXT NOT NULL, wallet_id TEXT NOT NULL, category_id TEXT, amount REAL NOT NULL, interval_days INTEGER NOT NULL DEFAULT 30, next_due_date TEXT NOT NULL, is_active INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL, is_deleted INTEGER NOT NULL DEFAULT 0)');
   }
 
@@ -173,5 +175,18 @@ class DbHelper {
         }
       }
     });
+  }
+
+  Future<String?> getSetting(String key) async {
+    final rows = await (await database).query('app_settings', where: 'key = ?', whereArgs: [key], limit: 1);
+    return rows.isEmpty ? null : rows.first['value'] as String;
+  }
+
+  Future<void> setSetting(String key, String value) async {
+    await (await database).insert('app_settings', {'key': key, 'value': value}, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<void> deleteSetting(String key) async {
+    await (await database).delete('app_settings', where: 'key = ?', whereArgs: [key]);
   }
 }
