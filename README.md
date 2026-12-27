@@ -4,7 +4,7 @@
   <p><strong>Aplikasi Manajemen Keuangan Pribadi Local-First &amp; Self-Hosted</strong></p>
   <p>Tersedia untuk <strong>Android</strong>, <strong>Linux</strong>, dan <strong>Windows</strong> dengan penyimpanan lokal pribadi — tanpa cloud pihak ketiga.</p>
   <p>
-    <a href="https://github.com/zuperdinzzz/dompetme/releases"><strong>Download Rilis (v1.4.0)</strong></a> •
+    <a href="https://github.com/zuperdinzzz/dompetme/releases"><strong>Download Rilis (v1.4.1)</strong></a> •
     <a href="https://zuperdinzzz-blue.vercel.app/html/"><strong>Bio-in-Link / Website</strong></a> •
     <a href="https://github.com/zuperdinzzz/dompetme"><strong>GitHub</strong></a>
   </p>
@@ -41,6 +41,7 @@
 ### 3. Tampilan & Bahasa
 - **Minimalis & Responsif**: Layout bersih dan lega, nyaman di layar HP maupun desktop, dengan **Mode Gelap & Terang**.
 - **10 Bahasa**: Indonesia, English, Melayu, العربية *(RTL otomatis)*, 中文, 日本語, 한국어, Español, Français, dan Deutsch — dapat diganti kapan saja lewat ikon bola dunia (`🌐`).
+- **Notifikasi Pembaruan Otomatis**: Otomatis mengecek & memunculkan notifikasi jika ada rilis versi baru di GitHub.
 - **Tentang Aplikasi**: Tautan langsung ke **GitHub Proyek** dan **Bio-in-Link**.
 
 ---
@@ -61,7 +62,7 @@ Unduh file rilis terbaru di halaman **[GitHub Releases](https://github.com/zuper
 *Android 6.0 ke atas*
 
 1. Buka **[GitHub Releases](https://github.com/zuperdinzzz/dompetme/releases)** di browser HP Android.
-2. Unduh file **`dompetme-android-v1.4.0.apk`**.
+2. Unduh file **`dompetme-android-v1.4.1.apk`**.
 3. Ketuk file APK → izinkan **Install dari sumber tidak dikenal** jika diminta → ketuk **Install**.
 
 > **Tips:** Jika gagal menimpa versi lama saat update, lakukan **Backup JSON** (atau **Sync** ke Desktop) terlebih dahulu, lalu uninstall versi lama sebelum memasang versi baru.
@@ -71,7 +72,7 @@ Unduh file rilis terbaru di halaman **[GitHub Releases](https://github.com/zuper
 ### 2. Windows (`.exe`)
 *Windows 10 / 11 (64-bit)*
 
-1. Unduh file **`dompetme-windows-x64-v1.4.0.zip`** dari **[GitHub Releases](https://github.com/zuperdinzzz/dompetme/releases)**.
+1. Unduh file **`dompetme-windows-x64-v1.4.1.zip`** dari **[GitHub Releases](https://github.com/zuperdinzzz/dompetme/releases)**.
 2. **Ekstrak seluruh isi ZIP** ke satu folder (jangan hanya menyalin `dompetme.exe` saja — semua file `.dll` dan folder `data/` harus tetap bersama di satu folder).
 3. Jalankan **`dompetme.exe`**.
    - Jika muncul **Windows Defender SmartScreen**, klik **More info** → **Run anyway**.
@@ -85,7 +86,7 @@ Unduh file rilis terbaru di halaman **[GitHub Releases](https://github.com/zuper
 **Menjalankan Langsung:**
 ~~~bash
 mkdir -p ~/dompetme-app
-tar -xzf dompetme-linux-x64-v1.4.0.tar.gz -C ~/dompetme-app
+tar -xzf dompetme-linux-x64-v1.4.1.tar.gz -C ~/dompetme-app
 chmod +x ~/dompetme-app/dompetme
 ~/dompetme-app/dompetme
 ~~~
@@ -93,7 +94,7 @@ chmod +x ~/dompetme-app/dompetme
 **Memasang ke Menu Desktop (Linux Mint / Ubuntu):**
 ~~~bash
 mkdir -p ~/.local/share/dompetme-app ~/.local/share/applications ~/.local/bin
-tar -xzf dompetme-linux-x64-v1.4.0.tar.gz -C ~/.local/share/dompetme-app
+tar -xzf dompetme-linux-x64-v1.4.1.tar.gz -C ~/.local/share/dompetme-app
 chmod +x ~/.local/share/dompetme-app/dompetme
 ln -sf ~/.local/share/dompetme-app/dompetme ~/.local/bin/dompetme
 

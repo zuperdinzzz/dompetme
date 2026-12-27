@@ -11,6 +11,7 @@ import '../models/finance_models.dart';
 import '../services/auth_service.dart';
 import '../services/self_host_server.dart';
 import '../services/sync_client.dart';
+import '../services/update_service.dart';
 import '../utils/app_strings.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -290,7 +291,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.asset('assets/icon.png', width: 46, height: 46)),
                 const SizedBox(width: 12),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${t('about_app')} • DompetMe v1.4.0', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                  Text('${t('about_app')} • DompetMe v${UpdateService.currentVersion}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                   const Text('Developer: @$_githubOwner • Local-First SQLite', style: TextStyle(fontSize: 12)),
                 ])),
               ]),
@@ -326,6 +327,15 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
                 onTap: () => _openUrl(_websiteUrl),
               ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.tonalIcon(
+                  onPressed: _manualCheckUpdate,
+                  icon: const Icon(Icons.update, size: 18),
+                  label: Text(t('check_update')),
+                ),
+              ),
             ]),
           ),
         ),
@@ -333,7 +343,20 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-    Future<void> _openUrl(String url) async {
+    Future<void> _manualCheckUpdate() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final info = await UpdateService.checkForUpdate();
+    if (!mounted) return;
+    if (info != null) {
+      await UpdateService.showUpdateDialog(context, widget.lang, info);
+    } else {
+      messenger.showSnackBar(
+        SnackBar(content: Text('${t('up_to_date')} (v${UpdateService.currentVersion})')),
+      );
+    }
+  }
+
+  Future<void> _openUrl(String url) async {
     final messenger = ScaffoldMessenger.of(context);
     final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
     if (!ok) messenger.showSnackBar(SnackBar(content: Text('Error: $url')));

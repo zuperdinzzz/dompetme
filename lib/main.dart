@@ -12,6 +12,7 @@ import 'pages/lock_screen.dart';
 import 'pages/settings_page.dart';
 import 'services/auth_service.dart';
 import 'services/self_host_server.dart';
+import 'services/update_service.dart';
 import 'utils/app_strings.dart';
 import 'utils/quick_parser.dart';
 
@@ -108,7 +109,7 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _tabIndex = 0;
-  bool _privacyMode = false, _loading = true, _locked = false;
+  bool _privacyMode = false, _loading = true, _locked = false, _updateChecked = false;
   UserAccount? _account;
 
   List<Wallet> _wallets = [];
@@ -151,6 +152,20 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final locked = await AuthService.instance.isLockEnabled();
     if (mounted) setState(() => _locked = locked);
     await _reloadData();
+    if (!locked) _checkUpdateAuto();
+  }
+
+  Future<void> _checkUpdateAuto() async {
+    if (_updateChecked || _locked) return;
+    _updateChecked = true;
+    await Future.delayed(const Duration(seconds: 2));
+    if (!mounted || _locked) return;
+    final info = await UpdateService.checkForUpdate();
+    if (info == null || !mounted || _locked) return;
+    final skipped = await DbHelper.instance.getSetting('skipped_update_version');
+    if (skipped != info.version && mounted && !_locked) {
+      await UpdateService.showUpdateDialog(context, widget.lang, info);
+    }
   }
 
   Future<void> _reloadData() async {
@@ -208,7 +223,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    if (_locked) return LockScreen(lang: widget.lang, onUnlocked: () => setState(() => _locked = false));
+    if (_locked) return LockScreen(lang: widget.lang, onUnlocked: () { setState(() => _locked = false); _checkUpdateAuto(); });
     final isDesktop = MediaQuery.of(context).size.width >= 800;
     final pages = [
       _buildDashboard(),
