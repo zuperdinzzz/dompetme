@@ -198,7 +198,15 @@ class _HomeShellState extends State<HomeShell> {
                     NavigationRailDestination(icon: Icon(Icons.tune_outlined), selectedIcon: Icon(Icons.tune), label: Text('Pengaturan')),
                   ],
                 ),
-              Expanded(child: pages[_tabIndex]),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 900),
+                    child: pages[_tabIndex],
+                  ),
+                ),
+              ),
             ]),
       bottomNavigationBar: isDesktop
           ? null
@@ -226,7 +234,10 @@ class _HomeShellState extends State<HomeShell> {
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Color(0xFF0F766E), Color(0xFF14B8A6)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? const Color(0xFF113534)
+                  : const Color(0xFF0F766E),
+              border: Border.all(color: const Color(0xFF14B8A6).withValues(alpha: 0.35)),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -313,7 +324,7 @@ class _HomeShellState extends State<HomeShell> {
 
   Widget _heroStat(String label, double val, IconData icon) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(12)),
         child: Row(children: [
           Icon(icon, color: Colors.white, size: 16),
           const SizedBox(width: 8),
