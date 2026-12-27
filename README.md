@@ -1,13 +1,12 @@
 <div align="center">
   <img src="assets/icon.png" alt="DompetMe Logo" width="96" height="96" />
   <h1>DompetMe</h1>
-  <p><strong>🇮🇩 Bahasa Indonesia</strong> • <a href="README.en.md">🇺🇸 English</a></p>
-  
-  <p><strong>Aplikasi Manajemen Keuangan Pribadi Local-First &amp; Self-Hosted</strong></p>
-  <p>Tersedia untuk <strong>Android</strong>, <strong>Linux</strong>, dan <strong>Windows</strong> dengan penyimpanan lokal pribadi — tanpa cloud pihak ketiga.</p>
+  <p><strong>🇺🇸 English</strong> • <a href="README.id.md">🇮🇩 Bahasa Indonesia</a></p>
+  <p><strong>Local-First &amp; Self-Hosted Personal Finance App</strong></p>
+  <p>Runs natively on <strong>Android</strong>, <strong>Linux</strong>, and <strong>Windows</strong> with private local storage — no third-party cloud required.</p>
   <p>
-    <a href="https://github.com/zuperdinzzz/dompetme/releases"><strong>Download Rilis (v1.4.4)</strong></a> •
     <a href="https://dompetme-web.vercel.app/"><strong>Website</strong></a> •
+    <a href="https://github.com/zuperdinzzz/dompetme/releases"><strong>Download (v1.4.4)</strong></a> •
     <a href="https://zuperdinzzz-blue.vercel.app/html/"><strong>Bio-in-Link</strong></a> •
     <a href="https://github.com/zuperdinzzz/dompetme"><strong>GitHub</strong></a>
   </p>
@@ -15,132 +14,88 @@
 
 ---
 
-## Tentang DompetMe
+## About DompetMe
 
-**DompetMe** adalah aplikasi pencatat keuangan pribadi yang menyimpan seluruh data langsung di perangkat Anda. Pada **Android**, aplikasi ini dapat berperan sebagai host lokal di jaringan Wi-Fi atau VPN privat (**Tailscale**), sehingga aplikasi desktop (**Linux & Windows**) dapat melakukan sinkronisasi dua arah langsung ke HP Anda.
-
----
-
-## Fitur Utama
-
-### 1. Pencatatan Keuangan & Aset
-- **3 Tombol Aksi Cepat**: Tombol besar dan jelas (**Keluar**, **Masuk**, **Transfer**) yang ramah untuk semua kalangan.
-- **Catat Cepat**: Ketik singkat seperti `"kopi 25rb"` atau `"gaji 8jt"` untuk otomatis mendeteksi nominal, jenis transaksi, dan kategori.
-- **Multi-Dompet & Transfer**: Kelola Tunai, Bank, E-Wallet, dan Kartu lengkap dengan biaya admin transfer.
-- **Kantong (Pockets)**: Pembagian pos anggaran bulanan di dalam dompet dengan peringatan saldo menipis.
-- **Anggaran & Target Tabungan**: Pantau batas pengeluaran bulanan dan progres tabungan secara bertahap.
-- **Tabungan Emas**: Catat berat (gram), harga beli, dan harga pasar yang otomatis masuk ke **Net Worth**.
-- **Utang, Cicilan & Piutang**: Catat pinjaman dan pembayaran bertahap hingga lunas.
-- **Transaksi Berulang**: Jadwalkan pemasukan/pengeluaran rutin agar tercatat otomatis saat jatuh tempo.
-- **Pencarian, Filter & Ekspor**: Cari riwayat, **Ekspor CSV**, serta **Backup & Restore JSON**.
-
-### 2. Keamanan & Privasi
-- **Kunci Sidik Jari (Biometrik)**: Mendukung sensor sidik jari Android & Windows Hello dengan *auto-lock* saat aplikasi kembali dari background.
-- **PIN Keamanan (4–6 Digit)**: Cadangan biometrik dan kunci layar untuk desktop.
-- **Mode Privasi**: Sembunyikan seluruh nominal saldo (`Rp ••••••`) dengan satu ketukan.
-- **Akun Google & Akun Lokal**: Pilih masuk dengan akun Google atau profil lokal offline.
-- **Token Unik Otomatis**: Setiap perangkat menghasilkan token keamanan acak berbeda yang dapat diacak ulang kapan saja.
-
-### 3. Tampilan & Bahasa
-- **Minimalis & Responsif**: Layout bersih dan lega, nyaman di layar HP maupun desktop, dengan **Mode Gelap & Terang**.
-- **10 Bahasa**: Indonesia, English, Melayu, العربية *(RTL otomatis)*, 中文, 日本語, 한국어, Español, Français, dan Deutsch — dapat diganti kapan saja lewat ikon bola dunia (`🌐`).
-- **Notifikasi Pembaruan Otomatis**: Otomatis mengecek & memunculkan notifikasi jika ada rilis versi baru di GitHub.
-- **Tentang Aplikasi**: Tautan langsung ke **GitHub Proyek** dan **Bio-in-Link**.
+**DompetMe** is a free, open-source personal finance tracker that keeps all data directly on your own devices. On **Android**, it can act as a local host over Wi-Fi or a private VPN (**Tailscale**), allowing your **Linux & Windows** desktop apps to sync two-way directly with your phone.
 
 ---
 
-## Cara Menggunakan Sinkronisasi Self-Host
+## Key Features
 
-1. Pastikan HP **Android** dan PC (**Linux / Windows**) berada di **Wi-Fi yang sama** atau terhubung lewat **Tailscale**.
-2. Di **DompetMe Android**: buka tab **Pengaturan** → aktifkan **Self-Host Server (Android)** → catat **Alamat Host** dan **Token Unik** yang tampil di layar.
-3. Di **DompetMe Desktop (Linux / Windows)**: buka tab **Pengaturan** → pada bagian **Sinkronisasi ke Host Android**, masukkan **Alamat Host** dan **Token** tersebut → klik **Sync 2-Arah Sekarang**.
+### 1. Money Tracking & Assets
+- **3 Quick Action Buttons**: Large, beginner-friendly buttons (**Expense**, **Income**, **Transfer**) on the Home screen.
+- **Quick Entry**: Type naturally like `"coffee 25k"` or `"salary 8m"` to auto-detect amount, type, and category.
+- **Multi-Wallet & Transfers**: Manage Cash, Bank Accounts, E-Wallets, and Cards with transfer fees.
+- **Budget Pockets**: Split wallets into monthly spending envelopes with low-balance alerts.
+- **Monthly Budgets & Savings Goals**: Track category limits and step-by-step savings progress.
+- **Gold Tracker**: Track weight (grams), buy price, and market price automatically included in **Net Worth**.
+- **Debts, Installments & Receivables**: Record loans and partial repayments until paid off.
+- **Recurring Transactions**: Schedule regular income or bills to auto-post when due.
+- **Search, Filter & Export**: Keyword search, **CSV Export**, and **JSON Backup & Restore**.
+
+### 2. Security & Privacy
+- **Fingerprint / Biometric Lock**: Supports Android biometrics & Windows Hello with auto-lock on resume.
+- **Security PIN (4–6 Digits)**: Works as fallback and desktop lock screen.
+- **Privacy Mode**: One-tap button to mask all balances.
+- **Google Account & Local Profile**: Sign in with Google or stay 100% offline with a local profile.
+- **Unique Auto-Generated Token**: Every device creates its own random self-host token that can be regenerated anytime.
+
+### 3. Experience & Languages
+- **Minimalist & Responsive**: Clean layout with **Dark/Light mode** persisted across restarts.
+- **10 Languages & Auto Currency**: Supports Indonesian, English, Malay, Arabic *(auto RTL)*, Chinese, Japanese, Korean, Spanish, French, and German — currency formatting and default categories update automatically with your chosen language.
+- **Auto Update Notifier**: Checks GitHub Releases and notifies you when a newer version is available.
 
 ---
 
-## Instalasi
+## Self-Host Sync Guide
 
-Unduh file rilis terbaru di halaman **[GitHub Releases](https://github.com/zuperdinzzz/dompetme/releases)**.
+1. Ensure your **Android** phone and **Linux / Windows** PC are on the same **Wi-Fi** or connected via **Tailscale**.
+2. On **DompetMe Android**: open **Settings** → enable **Self-Host Server (Android)** → note the **Host Address** and **Unique Token** displayed on screen.
+3. On **DompetMe Desktop (Linux / Windows)**: open **Settings** → under **Sync with Android Host**, enter that **Host Address** and **Token** → click **Sync 2-Way Now**.
+
+---
+
+## Installation
+
+Download the latest release from **[GitHub Releases](https://github.com/zuperdinzzz/dompetme/releases)**.
 
 ### 1. Android (`.apk`)
-*Android 6.0 ke atas*
+1. Open **[GitHub Releases](https://github.com/zuperdinzzz/dompetme/releases)** on your Android browser.
+2. Download **`dompetme-android-v1.4.4.apk`**.
+3. Tap the APK → allow **Install from unknown sources** if prompted → tap **Install**.
 
-1. Buka **[GitHub Releases](https://github.com/zuperdinzzz/dompetme/releases)** di browser HP Android.
-2. Unduh file **`dompetme-android-v1.4.4.apk`**.
-3. Ketuk file APK → izinkan **Install dari sumber tidak dikenal** jika diminta → ketuk **Install**.
-
-> **Tips:** Jika gagal menimpa versi lama saat update, lakukan **Backup JSON** (atau **Sync** ke Desktop) terlebih dahulu, lalu uninstall versi lama sebelum memasang versi baru.
-
----
+> **Tip:** If updating fails due to signature change, export a **JSON Backup** (or sync to Desktop) first, then uninstall the old version before installing the new one.
 
 ### 2. Windows (`.exe`)
-*Windows 10 / 11 (64-bit)*
+1. Download **`dompetme-windows-x64-v1.4.4.zip`**.
+2. **Extract the entire ZIP** into one folder (keep `dompetme.exe` together with all `.dll` files and `data/`).
+3. Run **`dompetme.exe`** (if SmartScreen appears, click **More info → Run anyway**).
 
-1. Unduh file **`dompetme-windows-x64-v1.4.4.zip`** dari **[GitHub Releases](https://github.com/zuperdinzzz/dompetme/releases)**.
-2. **Ekstrak seluruh isi ZIP** ke satu folder (jangan hanya menyalin `dompetme.exe` saja — semua file `.dll` dan folder `data/` harus tetap bersama di satu folder).
-3. Jalankan **`dompetme.exe`**.
-   - Jika muncul **Windows Defender SmartScreen**, klik **More info** → **Run anyway**.
-4. *(Opsional)* Klik kanan `dompetme.exe` → **Send to → Desktop (create shortcut)** atau **Pin to Taskbar**.
-
----
-
-### 3. Linux (Linux Mint / Ubuntu / Debian / Arch / Fedora)
-*Linux x86_64*
-
-**Menjalankan Langsung:**
+### 3. Linux (x86_64)
 ~~~bash
 mkdir -p ~/dompetme-app
 tar -xzf dompetme-linux-x64-v1.4.4.tar.gz -C ~/dompetme-app
 chmod +x ~/dompetme-app/dompetme
 ~/dompetme-app/dompetme
 ~~~
-
-**Memasang ke Menu Desktop (Linux Mint / Ubuntu):**
-~~~bash
-mkdir -p ~/.local/share/dompetme-app ~/.local/share/applications ~/.local/bin
-tar -xzf dompetme-linux-x64-v1.4.4.tar.gz -C ~/.local/share/dompetme-app
-chmod +x ~/.local/share/dompetme-app/dompetme
-ln -sf ~/.local/share/dompetme-app/dompetme ~/.local/bin/dompetme
-
-cat << EOF_DESKTOP > ~/.local/share/applications/dompetme.desktop
-[Desktop Entry]
-Name=DompetMe
-Comment=Manajemen Keuangan Pribadi Self-Hosted
-Exec=$HOME/.local/share/dompetme-app/dompetme
-Icon=$HOME/.local/share/dompetme-app/data/flutter_assets/assets/icon.png
-Terminal=false
-Type=Application
-Categories=Office;Finance;Utility;
-StartupWMClass=dompetme
-EOF_DESKTOP
-
-chmod +x ~/.local/share/applications/dompetme.desktop
-update-desktop-database ~/.local/share/applications 2>/dev/null || true
-~~~
-Setelah itu, buka **Menu Aplikasi → ketik `DompetMe`**.
-
-**Dependensi Runtime (jika aplikasi gagal terbuka di Linux):**
-~~~bash
-sudo apt update && sudo apt install -y libgtk-3-0 libsqlite3-0
-~~~
-
-**Uninstall dari Linux:**
-~~~bash
-rm -rf ~/.local/share/dompetme-app ~/.local/share/applications/dompetme.desktop ~/.local/bin/dompetme
-~~~
+*(If the app fails to open on Ubuntu/Mint/Debian, install `sudo apt install -y libgtk-3-0 libsqlite3-0`).*
 
 ---
 
-## Pengembang & Tautan
+## Community, Security & License
+
+- **[License (MIT)](LICENSE)**
+- **[Code of Conduct](CODE_OF_CONDUCT.md)**
+- **[Contributing](CONTRIBUTING.md)**
+- **[Security Policy](SECURITY.md)**
+- **[Accessibility](ACCESSIBILITY.md)**
+
+---
+
+## Developer & Links
 
 - **Developer**: `@zuperdinzzz`
-- **Bio-in-Link / Website**: [zuperdinzzz-blue.vercel.app/html](https://zuperdinzzz-blue.vercel.app)
-- **Repository Proyek**: [github.com/zuperdinzzz/dompetme](https://github.com/zuperdinzzz/dompetme)
----
-
-## Komunitas, Keamanan & Lisensi
-
-- **[License (MIT)](LICENSE)** — Bebas digunakan, dimodifikasi, dan dibagikan sesuai ketentuan MIT License.
-- **[Code of Conduct](CODE_OF_CONDUCT.md)** — Pedoman perilaku dan etika komunitas.
-- **[Contributing](CONTRIBUTING.md)** — Panduan melaporkan bug, mengusulkan fitur, dan mengirim Pull Request.
-- **[Security Policy](SECURITY.md)** — Kebijakan keamanan dan cara melaporkan celah keamanan secara privat.
-- **[Accessibility](ACCESSIBILITY.md)** — Komitmen serta daftar fitur aksesibilitas di DompetMe.
+- **Website**: [dompetme-web.vercel.app](https://dompetme-web.vercel.app/)
+- **Bio-in-Link**: [zuperdinzzz-blue.vercel.app/html](https://zuperdinzzz-blue.vercel.app/html/)
+- **Repository**: [github.com/zuperdinzzz/dompetme](https://github.com/zuperdinzzz/dompetme)
+- **Inspired by**: [ilramdhan/dompetku](https://github.com/ilramdhan/dompetku)
