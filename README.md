@@ -127,6 +127,6 @@ lib/
 ## Pengembang & Tautan
 
 - **Developer**: `@zuperdinzzz`
-- **Bio-in-Link / Website**: [zuperdinzzz-blue.vercel.app/html](https://zuperdinzzz-blue.vercel.app/html/)
+- **Bio-in-Link / Website**: [zuperdinzzz-blue.vercel.app/html](https://zuperdinzzz-blue.vercel.app)
 - **Repository Proyek**: [github.com/zuperdinzzz/dompetme](https://github.com/zuperdinzzz/dompetme)
 - **Terinspirasi dari**: [ilramdhan/dompetku](https://github.com/ilramdhan/dompetku)
