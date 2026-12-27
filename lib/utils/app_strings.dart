@@ -1,29 +1,73 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 
 class LangInfo {
-  final String code, flag, name;
-  const LangInfo(this.code, this.flag, this.name);
+  final String code, flag, name, currencySymbol, locale;
+  final int decimals;
+  const LangInfo(this.code, this.flag, this.name, this.currencySymbol, this.locale, this.decimals);
 }
 
 class L10n {
   static const languages = [
-    LangInfo('id', '🇮🇩', 'Bahasa Indonesia'),
-    LangInfo('en', '🇺🇸', 'English'),
-    LangInfo('ms', '🇲🇾', 'Bahasa Melayu'),
-    LangInfo('ar', '🇸🇦', 'العربية'),
-    LangInfo('zh', '🇨🇳', '中文'),
-    LangInfo('ja', '🇯🇵', '日本語'),
-    LangInfo('ko', '🇰🇷', '한국어'),
-    LangInfo('es', '🇪🇸', 'Español'),
-    LangInfo('fr', '🇫🇷', 'Français'),
-    LangInfo('de', '🇩🇪', 'Deutsch'),
+    LangInfo('id', '🇮🇩', 'Bahasa Indonesia', 'Rp ', 'id_ID', 0),
+    LangInfo('en', '🇺🇸', 'English', '\$', 'en_US', 2),
+    LangInfo('ms', '🇲🇾', 'Bahasa Melayu', 'RM ', 'ms_MY', 2),
+    LangInfo('ar', '🇸🇦', 'العربية', 'SAR ', 'ar', 2),
+    LangInfo('zh', '🇨🇳', '中文', '¥', 'zh_CN', 2),
+    LangInfo('ja', '🇯🇵', '日本語', '¥', 'ja_JP', 0),
+    LangInfo('ko', '🇰🇷', '한국어', '₩', 'ko_KR', 0),
+    LangInfo('es', '🇪🇸', 'Español', '€', 'es_ES', 2),
+    LangInfo('fr', '🇫🇷', 'Français', '€', 'fr_FR', 2),
+    LangInfo('de', '🇩🇪', 'Deutsch', '€', 'de_DE', 2),
   ];
 
-  static String nameOf(String code) =>
-      languages.where((l) => l.code == code).firstOrNull?.name ?? 'Bahasa Indonesia';
+  static LangInfo infoOf(String code) =>
+      languages.where((l) => l.code == code).firstOrNull ?? languages.first;
+
+  static String nameOf(String code) => infoOf(code).name;
+  static String currencySymbol(String code) => infoOf(code).currencySymbol;
+  static String maskedMoney(String code) => '${currencySymbol(code)}••••••';
+
+  static String formatMoney(String code, double val) {
+    final info = infoOf(code);
+    final safeVal = val == 0 ? 0.0 : val;
+    try {
+      return NumberFormat.currency(locale: info.locale, symbol: info.currencySymbol, decimalDigits: info.decimals).format(safeVal);
+    } catch (_) {
+      return NumberFormat.currency(locale: 'en_US', symbol: info.currencySymbol, decimalDigits: info.decimals).format(safeVal);
+    }
+  }
 
   static String t(String lang, String key) =>
       _dict[lang]?[key] ?? _dict['en']?[key] ?? _dict['id']?[key] ?? key;
+
+  static String translateCategory(String lang, String name) {
+    const map = {
+      'Gaji': 'cat_salary', 'Bonus': 'cat_bonus', 'Makan & Minum': 'cat_food',
+      'Transportasi': 'cat_transport', 'Tagihan & Internet': 'cat_bills',
+      'Belanja': 'cat_shopping', 'Hiburan': 'cat_entertainment',
+    };
+    final k = map[name];
+    return k == null ? name : t(lang, k);
+  }
+
+  static String translatePocket(String lang, String name) {
+    const map = {'Kebutuhan Harian': 'pk_daily', 'Dana Darurat': 'pk_emergency'};
+    final k = map[name];
+    return k == null ? name : t(lang, k);
+  }
+
+  static String translateWallet(String lang, String name) {
+    const map = {'Dompet Tunai': 'wl_cash', 'Rekening Bank': 'wl_bank', 'E-Wallet': 'wl_ewallet'};
+    final k = map[name];
+    return k == null ? name : t(lang, k);
+  }
+
+  static String translateWalletType(String lang, String type) {
+    const map = {'Tunai': 'wt_cash', 'Bank': 'wt_bank', 'E-Wallet': 'wt_ewallet', 'Kartu': 'wt_card'};
+    final k = map[type];
+    return k == null ? type : t(lang, k);
+  }
 
   static Future<void> showPicker(BuildContext context, String current, ValueChanged<String> onSelect) async {
     await showDialog(
@@ -41,11 +85,9 @@ class L10n {
               return ListTile(
                 leading: Text(l.flag, style: const TextStyle(fontSize: 22)),
                 title: Text(l.name, style: TextStyle(fontWeight: selected ? FontWeight.bold : FontWeight.normal)),
+                subtitle: Text(l.currencySymbol.trim(), style: const TextStyle(fontSize: 11)),
                 trailing: selected ? Icon(Icons.check_circle, color: Theme.of(ctx).colorScheme.primary) : null,
-                onTap: () {
-                  Navigator.pop(ctx);
-                  onSelect(l.code);
-                },
+                onTap: () { Navigator.pop(ctx); onSelect(l.code); },
               );
             },
           ),
@@ -63,7 +105,7 @@ class L10n {
       'expense': 'Pengeluaran', 'transfer': 'Transfer', 'quick_hint': 'Catat cepat: "kopi 25rb" atau "gaji 8jt"',
       'low_pockets': 'Kantong menipis', 'wallets': 'Dompet', 'recent_tx': 'Transaksi Terbaru',
       'search_tx': 'Cari transaksi...', 'all': 'Semua', 'in_short': 'Masuk', 'out_short': 'Keluar',
-      'delete_tx_q': 'Hapus transaksi?', 'amount': 'Nominal (Rp)', 'from_wallet': 'Dari Dompet',
+      'delete_tx_q': 'Hapus transaksi?', 'amount': 'Nominal', 'from_wallet': 'Dari Dompet',
       'wallet': 'Dompet', 'to_wallet': 'Ke Dompet', 'pocket_opt': 'Kantong (Opsional)',
       'no_pocket': 'Tanpa Kantong', 'admin_fee': 'Biaya Admin', 'category': 'Kategori', 'note': 'Catatan',
       'save_tx': 'Simpan Transaksi', 'saved_msg': 'Tercatat', 'quick_example': 'Contoh: "kopi 25rb" atau "gaji 8jt"',
@@ -74,20 +116,30 @@ class L10n {
       'empty_pocket': 'Belum ada kantong anggaran.', 'empty_goal': 'Belum ada target tabungan.',
       'empty_gold': 'Belum ada catatan emas.', 'empty_debt': 'Tidak ada catatan utang atau piutang.',
       'empty_rec': 'Belum ada jadwal rutin.', 'app_account': 'Akun Aplikasi',
-      'account_desc': 'Hubungkan akun Google atau buat profil lokal agar identitas Anda tampil di aplikasi.',
-      'login_google': 'Masuk Google', 'local_account': 'Akun Lokal', 'logout': 'Keluar',
-      'security_lock': 'Keamanan & Kunci Aplikasi', 'bio_lock': 'Kunci Sidik Jari (Biometrik)',
-      'bio_sub': 'Gunakan sidik jari saat membuka aplikasi', 'bio_unavail': 'Sensor biometrik tidak tersedia di perangkat ini',
-      'pin_set': 'Atur PIN Keamanan (4-6 digit)', 'pin_active': 'PIN Aktif', 'pin_sub': 'Sebagai cadangan atau kunci di Desktop',
-      'set': 'Atur', 'change': 'Ubah', 'lock_now': 'Kunci Sekarang', 'my_wallets': 'Dompet Saya',
+      'account_desc': 'Hubungkan akun Google atau buat profil lokal.', 'login_google': 'Masuk Google',
+      'local_account': 'Akun Lokal', 'logout': 'Keluar', 'security_lock': 'Keamanan & Kunci Aplikasi',
+      'bio_lock': 'Kunci Sidik Jari (Biometrik)', 'bio_sub': 'Gunakan sidik jari saat membuka aplikasi',
+      'bio_unavail': 'Sensor biometrik tidak tersedia', 'pin_set': 'Atur PIN Keamanan (4-6 digit)',
+      'pin_active': 'PIN Aktif', 'pin_sub': 'Cadangan atau kunci di Desktop', 'set': 'Atur',
+      'change': 'Ubah', 'lock_now': 'Kunci Sekarang', 'my_wallets': 'Dompet Saya',
       'self_host_android': 'Self-Host Server (Android)', 'self_host_local': 'Self-Host Server Lokal',
       'port': 'Port', 'device_token': 'Token Unik Perangkat', 'server_on': 'Server Aktif', 'server_off': 'Server Nonaktif',
       'sync_to_android': 'Sinkronisasi ke Host Android', 'host_ip_port': 'IP:Port Host Android',
       'android_token': 'Token dari HP Android', 'sync_now': 'Sync 2-Arah Sekarang',
       'backup_json': 'Backup JSON', 'restore_json': 'Restore JSON', 'copy_github': 'Salin Link GitHub',
-      'github_copied': 'Link GitHub disalin!', 'update_available': 'Pembaruan Tersedia', 'check_update': 'Cek Pembaruan', 'up_to_date': 'Sudah versi terbaru', 'download_update': 'Unduh Update', 'later': 'Nanti', 'skip_version': 'Lewati', 'about_app': 'Tentang Aplikasi', 'open_github': 'GitHub Proyek', 'open_website': 'Website & Web App', 'tap_open': 'Ketuk untuk buka di browser', 'app_locked': 'DompetMe Terkunci',
-      'enter_pin_bio': 'Masukkan PIN atau gunakan sidik jari', 'use_bio': 'Gunakan sidik jari untuk masuk',
-      'wrong_pin': 'PIN salah, coba lagi', 'unlock_bio': 'Buka dengan Sidik Jari',
+      'github_copied': 'Link GitHub disalin!', 'update_available': 'Pembaruan Tersedia',
+      'check_update': 'Cek Pembaruan', 'up_to_date': 'Sudah versi terbaru', 'download_update': 'Unduh Update',
+      'later': 'Nanti', 'skip_version': 'Lewati', 'about_app': 'Tentang Aplikasi',
+      'open_github': 'GitHub Proyek', 'open_website': 'Website & Web App', 'tap_open': 'Ketuk untuk buka di browser',
+      'app_locked': 'DompetMe Terkunci', 'enter_pin_bio': 'Masukkan PIN atau gunakan sidik jari',
+      'use_bio': 'Gunakan sidik jari untuk masuk', 'wrong_pin': 'PIN salah, coba lagi',
+      'unlock_bio': 'Buka dengan Sidik Jari', 'days_label': 'Interval (hari)', 'days_short': 'hr',
+      'buy_price': 'Harga Beli', 'now_price': 'Harga Pasar',
+      'cat_salary': 'Gaji', 'cat_bonus': 'Bonus', 'cat_food': 'Makan & Minum',
+      'cat_transport': 'Transportasi', 'cat_bills': 'Tagihan & Internet', 'cat_shopping': 'Belanja',
+      'cat_entertainment': 'Hiburan', 'pk_daily': 'Kebutuhan Harian', 'pk_emergency': 'Dana Darurat',
+      'wl_cash': 'Dompet Tunai', 'wl_bank': 'Rekening Bank', 'wl_ewallet': 'E-Wallet',
+      'wt_cash': 'Tunai', 'wt_bank': 'Bank', 'wt_ewallet': 'E-Wallet', 'wt_card': 'Kartu',
     },
     'en': {
       'home': 'Home', 'transactions': 'History', 'assets': 'Assets', 'settings': 'Settings',
@@ -108,121 +160,118 @@ class L10n {
       'empty_pocket': 'No budget pockets yet.', 'empty_goal': 'No savings goals yet.',
       'empty_gold': 'No gold holdings yet.', 'empty_debt': 'No debts or receivables.',
       'empty_rec': 'No recurring schedules.', 'app_account': 'App Account',
-      'account_desc': 'Connect your Google account or create a local profile.',
-      'login_google': 'Google Sign-In', 'local_account': 'Local Account', 'logout': 'Logout',
-      'security_lock': 'Security & App Lock', 'bio_lock': 'Fingerprint / Biometric Lock',
-      'bio_sub': 'Require fingerprint when opening the app', 'bio_unavail': 'Biometric sensor unavailable on this device',
-      'pin_set': 'Set Security PIN (4-6 digits)', 'pin_active': 'PIN Active', 'pin_sub': 'Fallback or Desktop lock screen',
-      'set': 'Set', 'change': 'Change', 'lock_now': 'Lock Now', 'my_wallets': 'My Wallets',
+      'account_desc': 'Connect your Google account or create a local profile.', 'login_google': 'Google Sign-In',
+      'local_account': 'Local Account', 'logout': 'Logout', 'security_lock': 'Security & App Lock',
+      'bio_lock': 'Fingerprint / Biometric Lock', 'bio_sub': 'Require fingerprint when opening the app',
+      'bio_unavail': 'Biometric sensor unavailable', 'pin_set': 'Set Security PIN (4-6 digits)',
+      'pin_active': 'PIN Active', 'pin_sub': 'Fallback or Desktop lock screen', 'set': 'Set',
+      'change': 'Change', 'lock_now': 'Lock Now', 'my_wallets': 'My Wallets',
       'self_host_android': 'Self-Host Server (Android)', 'self_host_local': 'Local Self-Host Server',
       'port': 'Port', 'device_token': 'Unique Device Token', 'server_on': 'Server Running', 'server_off': 'Server Off',
       'sync_to_android': 'Sync with Android Host', 'host_ip_port': 'Android Host IP:Port',
       'android_token': 'Token from Android', 'sync_now': 'Sync 2-Way Now',
       'backup_json': 'Backup JSON', 'restore_json': 'Restore JSON', 'copy_github': 'Copy GitHub Link',
-      'github_copied': 'GitHub link copied!', 'update_available': 'Update Available', 'check_update': 'Check for Updates', 'up_to_date': 'Already up to date', 'download_update': 'Download', 'later': 'Later', 'skip_version': 'Skip', 'about_app': 'About App', 'open_github': 'Project GitHub', 'open_website': 'Website & Web App', 'tap_open': 'Tap to open in browser', 'app_locked': 'DompetMe Locked',
-      'enter_pin_bio': 'Enter PIN or use fingerprint', 'use_bio': 'Use fingerprint to unlock',
-      'wrong_pin': 'Incorrect PIN, try again', 'unlock_bio': 'Unlock with Fingerprint',
+      'github_copied': 'GitHub link copied!', 'update_available': 'Update Available',
+      'check_update': 'Check for Updates', 'up_to_date': 'Already up to date', 'download_update': 'Download',
+      'later': 'Later', 'skip_version': 'Skip', 'about_app': 'About App',
+      'open_github': 'Project GitHub', 'open_website': 'Website & Web App', 'tap_open': 'Tap to open in browser',
+      'app_locked': 'DompetMe Locked', 'enter_pin_bio': 'Enter PIN or use fingerprint',
+      'use_bio': 'Use fingerprint to unlock', 'wrong_pin': 'Incorrect PIN, try again',
+      'unlock_bio': 'Unlock with Fingerprint', 'days_label': 'Interval (days)', 'days_short': 'd',
+      'buy_price': 'Buy Price', 'now_price': 'Market Price',
+      'cat_salary': 'Salary', 'cat_bonus': 'Bonus', 'cat_food': 'Food & Drinks',
+      'cat_transport': 'Transportation', 'cat_bills': 'Bills & Internet', 'cat_shopping': 'Shopping',
+      'cat_entertainment': 'Entertainment', 'pk_daily': 'Daily Needs', 'pk_emergency': 'Emergency Fund',
+      'wl_cash': 'Cash Wallet', 'wl_bank': 'Bank Account', 'wl_ewallet': 'E-Wallet',
+      'wt_cash': 'Cash', 'wt_bank': 'Bank', 'wt_ewallet': 'E-Wallet', 'wt_card': 'Card',
     },
     'ms': {
       'home': 'Utama', 'transactions': 'Transaksi', 'assets': 'Aset', 'settings': 'Tetapan',
       'record': 'Rekod', 'add': 'Tambah', 'save': 'Simpan', 'cancel': 'Batal', 'delete': 'Padam',
       'close': 'Tutup', 'pay': 'Bayar', 'no_tx': 'Tiada transaksi lagi.', 'language': 'Bahasa',
       'choose_language': 'Pilih Bahasa', 'net_worth': 'Nilai Bersih', 'income': 'Pendapatan',
-      'expense': 'Perbelanjaan', 'transfer': 'Pindahan', 'quick_hint': 'Rekod pantas: "kopi 25rb" atau "gaji 8jt"',
-      'low_pockets': 'Poket hampir habis', 'wallets': 'Dompet', 'recent_tx': 'Transaksi Terkini',
-      'search_tx': 'Cari transaksi...', 'all': 'Semua', 'in_short': 'Masuk', 'out_short': 'Keluar',
-      'delete_tx_q': 'Padam transaksi?', 'amount': 'Jumlah', 'from_wallet': 'Dari Dompet',
-      'wallet': 'Dompet', 'to_wallet': 'Ke Dompet', 'pocket_opt': 'Poket (Pilihan)',
-      'no_pocket': 'Tiada Poket', 'admin_fee': 'Caj Admin', 'category': 'Kategori', 'note': 'Nota',
-      'save_tx': 'Simpan Transaksi', 'saved_msg': 'Direkod', 'tab_budget': 'Bajet', 'tab_pocket': 'Poket',
+      'expense': 'Perbelanjaan', 'transfer': 'Pindahan', 'wallets': 'Dompet', 'recent_tx': 'Transaksi Terkini',
+      'all': 'Semua', 'in_short': 'Masuk', 'out_short': 'Keluar', 'tab_budget': 'Bajet', 'tab_pocket': 'Poket',
       'tab_goal': 'Sasaran', 'tab_gold': 'Emas', 'tab_debt': 'Hutang', 'tab_recurring': 'Berulang',
       'budget_month': 'Bajet Bulan Ini', 'unlimited': 'Bebas', 'over_limit': 'Melebihi Had!',
       'remaining': 'Baki', 'paid_off': 'Selesai', 'debt': 'Hutang', 'receivable': 'Piutang',
-      'app_account': 'Akaun Aplikasi', 'login_google': 'Log Masuk Google', 'local_account': 'Akaun Tempatan',
-      'logout': 'Log Keluar', 'security_lock': 'Keselamatan & Kunci', 'bio_lock': 'Kunci Cap Jari',
-      'lock_now': 'Kunci Sekarang', 'my_wallets': 'Dompet Saya', 'sync_now': 'Segerak 2-Hala Sekarang',
-      'backup_json': 'Sandaran JSON', 'restore_json': 'Pulih JSON', 'copy_github': 'Salin Pautan GitHub',
-      'about_app': 'Tentang Aplikasi', 'open_github': 'GitHub Projek', 'update_available': 'Kemas Kini Tersedia', 'check_update': 'Semak Kemas Kini', 'up_to_date': 'Sudah versi terkini', 'download_update': 'Muat Turun', 'later': 'Nanti', 'skip_version': 'Langkau', 'open_website': 'Laman Web', 'tap_open': 'Ketuk untuk buka di pelayar', 'app_locked': 'DompetMe Dikunci', 'unlock_bio': 'Buka dengan Cap Jari',
+      'update_available': 'Kemas Kini Tersedia', 'check_update': 'Semak Kemas Kini',
+      'up_to_date': 'Sudah versi terkini', 'download_update': 'Muat Turun', 'later': 'Nanti', 'skip_version': 'Langkau',
+      'about_app': 'Tentang Aplikasi', 'open_github': 'GitHub Projek', 'open_website': 'Laman Web',
+      'days_label': 'Sela (hari)', 'days_short': 'hr', 'buy_price': 'Harga Beli', 'now_price': 'Harga Pasaran',
+      'cat_salary': 'Gaji', 'cat_bonus': 'Bonus', 'cat_food': 'Makan & Minum',
+      'cat_transport': 'Pengangkutan', 'cat_bills': 'Bil & Internet', 'cat_shopping': 'Beli-belah',
+      'cat_entertainment': 'Hiburan', 'pk_daily': 'Keperluan Harian', 'pk_emergency': 'Dana Kecemasan',
+      'wl_cash': 'Dompet Tunai', 'wl_bank': 'Akaun Bank', 'wl_ewallet': 'E-Dompet',
+      'wt_cash': 'Tunai', 'wt_bank': 'Bank', 'wt_ewallet': 'E-Dompet', 'wt_card': 'Kad',
     },
     'ar': {
       'home': 'الرئيسية', 'transactions': 'المعاملات', 'assets': 'الأصول', 'settings': 'الإعدادات',
       'record': 'إضافة', 'add': 'إضافة', 'save': 'حفظ', 'cancel': 'إلغاء', 'delete': 'حذف',
       'close': 'إغلاق', 'pay': 'دفع', 'no_tx': 'لا توجد معاملات بعد.', 'language': 'اللغة',
       'choose_language': 'اختر اللغة', 'net_worth': 'صافي الثروة', 'income': 'الدخل',
-      'expense': 'المصروفات', 'transfer': 'تحويل', 'quick_hint': 'إضافة سريعة: "قهوة 25k"',
-      'low_pockets': 'محافظ منخفضة', 'wallets': 'المحافظ', 'recent_tx': 'أحدث المعاملات',
-      'search_tx': 'ابحث في المعاملات...', 'all': 'الكل', 'in_short': 'دخل', 'out_short': 'صرف',
-      'delete_tx_q': 'حذف المعاملة؟', 'amount': 'المبلغ', 'from_wallet': 'من محفظة',
-      'wallet': 'المحفظة', 'to_wallet': 'إلى محفظة', 'category': 'الفئة', 'note': 'ملاحظة',
-      'save_tx': 'حفظ المعاملة', 'tab_budget': 'الميزانية', 'tab_pocket': 'الجيوب',
+      'expense': 'المصروفات', 'transfer': 'تحويل', 'wallets': 'المحافظ', 'recent_tx': 'أحدث المعاملات',
+      'all': 'الكل', 'in_short': 'دخل', 'out_short': 'صرف', 'tab_budget': 'الميزانية', 'tab_pocket': 'الجيوب',
       'tab_goal': 'الأهداف', 'tab_gold': 'الذهب', 'tab_debt': 'الديون', 'tab_recurring': 'المتكررة',
       'budget_month': 'ميزانية الشهر', 'unlimited': 'غير محدود', 'over_limit': 'تجاوز الحد!',
       'remaining': 'المتبقي', 'paid_off': 'مسدد', 'debt': 'دين', 'receivable': 'مستحق لي',
-      'app_account': 'الحساب', 'login_google': 'دخول بحساب Google', 'local_account': 'حساب محلي',
-      'logout': 'تسجيل الخروج', 'security_lock': 'الأمان والقفل', 'bio_lock': 'قفل البصمة',
-      'lock_now': 'قفل الآن', 'my_wallets': 'محافظي', 'sync_now': 'مزامنة ثنائية الآن',
-      'backup_json': 'نسخ احتياطي JSON', 'restore_json': 'استعادة JSON', 'copy_github': 'نسخ رابط GitHub',
-      'app_locked': 'DompetMe مقفل', 'unlock_bio': 'فتح بالبصمة',
+      'about_app': 'حول التطبيق', 'check_update': 'تحقق من التحديثات', 'days_short': 'ي',
+      'cat_salary': 'الراتب', 'cat_bonus': 'مكافأة', 'cat_food': 'طعام وشراب',
+      'cat_transport': 'المواصلات', 'cat_bills': 'الفواتير والإنترنت', 'cat_shopping': 'التسوق',
+      'cat_entertainment': 'الترفيه', 'pk_daily': 'الاحتياجات اليومية', 'pk_emergency': 'صندوق الطوارئ',
+      'wl_cash': 'محفظة نقدية', 'wl_bank': 'حساب بنكي', 'wl_ewallet': 'محفظة إلكترونية',
+      'wt_cash': 'نقدي', 'wt_bank': 'بنك', 'wt_ewallet': 'إلكترونية', 'wt_card': 'بطاقة',
     },
     'zh': {
       'home': '首页', 'transactions': '记录', 'assets': '资产', 'settings': '设置',
       'record': '记一笔', 'add': '添加', 'save': '保存', 'cancel': '取消', 'delete': '删除',
       'close': '关闭', 'pay': '还款', 'no_tx': '暂无交易记录。', 'language': '语言',
       'choose_language': '选择语言', 'net_worth': '净资产', 'income': '收入',
-      'expense': '支出', 'transfer': '转账', 'quick_hint': '快速记账：如 "咖啡 25k"',
-      'low_pockets': '预算偏低', 'wallets': '我的钱包', 'recent_tx': '最近交易',
-      'search_tx': '搜索交易...', 'all': '全部', 'in_short': '收入', 'out_short': '支出',
-      'delete_tx_q': '删除此交易？', 'amount': '金额', 'from_wallet': '转出钱包',
-      'wallet': '钱包', 'to_wallet': '转入钱包', 'category': '分类', 'note': '备注',
-      'save_tx': '保存交易', 'tab_budget': '预算', 'tab_pocket': '分袋',
+      'expense': '支出', 'transfer': '转账', 'wallets': '我的钱包', 'recent_tx': '最近交易',
+      'all': '全部', 'in_short': '收入', 'out_short': '支出', 'tab_budget': '预算', 'tab_pocket': '分袋',
       'tab_goal': '目标', 'tab_gold': '黄金', 'tab_debt': '借贷', 'tab_recurring': '周期',
       'budget_month': '本月预算', 'unlimited': '无限制', 'over_limit': '超支！',
       'remaining': '剩余', 'paid_off': '已结清', 'debt': '欠款', 'receivable': '应收',
-      'app_account': '应用账号', 'login_google': 'Google 登录', 'local_account': '本地账号',
-      'logout': '退出登录', 'security_lock': '安全与锁屏', 'bio_lock': '指纹解锁',
-      'lock_now': '立即锁定', 'my_wallets': '我的钱包', 'sync_now': '立即双向同步',
-      'backup_json': '备份 JSON', 'restore_json': '恢复 JSON', 'copy_github': '复制 GitHub 链接',
-      'app_locked': 'DompetMe 已锁定', 'unlock_bio': '使用指纹解锁',
+      'about_app': '关于应用', 'check_update': '检查更新', 'days_short': '天',
+      'cat_salary': '工资', 'cat_bonus': '奖金', 'cat_food': '餐饮',
+      'cat_transport': '交通', 'cat_bills': '账单与网络', 'cat_shopping': '购物',
+      'cat_entertainment': '娱乐', 'pk_daily': '日常开支', 'pk_emergency': '应急基金',
+      'wl_cash': '现金钱包', 'wl_bank': '银行账户', 'wl_ewallet': '电子钱包',
+      'wt_cash': '现金', 'wt_bank': '银行', 'wt_ewallet': '电子钱包', 'wt_card': '银行卡',
     },
     'ja': {
       'home': 'ホーム', 'transactions': '履歴', 'assets': '資産', 'settings': '設定',
       'record': '記録', 'add': '追加', 'save': '保存', 'cancel': 'キャンセル', 'delete': '削除',
       'close': '閉じる', 'pay': '支払う', 'no_tx': '取引はまだありません。', 'language': '言語',
       'choose_language': '言語を選択', 'net_worth': '純資産', 'income': '収入',
-      'expense': '支出', 'transfer': '振替', 'quick_hint': 'クイック入力: "コーヒー 25k"',
-      'low_pockets': '残高少', 'wallets': 'ウォレット', 'recent_tx': '最近の取引',
-      'search_tx': '取引を検索...', 'all': 'すべて', 'in_short': '収入', 'out_short': '支出',
-      'delete_tx_q': '取引を削除しますか？', 'amount': '金額', 'from_wallet': '出金元',
-      'wallet': 'ウォレット', 'to_wallet': '入金先', 'category': 'カテゴリ', 'note': 'メモ',
-      'save_tx': '保存', 'tab_budget': '予算', 'tab_pocket': 'ポケット',
-      'tab_goal': '目標', 'tab_gold': '金(ゴールド)', 'tab_debt': '貸借', 'tab_recurring': '定期',
+      'expense': '支出', 'transfer': '振替', 'wallets': 'ウォレット', 'recent_tx': '最近の取引',
+      'all': 'すべて', 'in_short': '収入', 'out_short': '支出', 'tab_budget': '予算', 'tab_pocket': 'ポケット',
+      'tab_goal': '目標', 'tab_gold': '金', 'tab_debt': '貸借', 'tab_recurring': '定期',
       'budget_month': '今月の予算', 'unlimited': '制限なし', 'over_limit': '超過！',
       'remaining': '残り', 'paid_off': '完済', 'debt': '借入', 'receivable': '貸付',
-      'app_account': 'アカウント', 'login_google': 'Googleでログイン', 'local_account': 'ローカル',
-      'logout': 'ログアウト', 'security_lock': 'セキュリティ', 'bio_lock': '指紋ロック',
-      'lock_now': '今すぐロック', 'my_wallets': 'ウォレット管理', 'sync_now': '今すぐ双方向同期',
-      'backup_json': 'JSONバックアップ', 'restore_json': 'JSON復元', 'copy_github': 'GitHubリンクをコピー',
-      'app_locked': 'DompetMe ロック中', 'unlock_bio': '指紋でロック解除',
+      'about_app': 'アプリについて', 'check_update': '更新を確認', 'days_short': '日',
+      'cat_salary': '給与', 'cat_bonus': 'ボーナス', 'cat_food': '食費',
+      'cat_transport': '交通費', 'cat_bills': '光熱費・通信', 'cat_shopping': '買い物',
+      'cat_entertainment': '娯楽', 'pk_daily': '生活費', 'pk_emergency': '緊急資金',
+      'wl_cash': '現金', 'wl_bank': '銀行口座', 'wl_ewallet': '電子マネー',
+      'wt_cash': '現金', 'wt_bank': '銀行', 'wt_ewallet': '電子マネー', 'wt_card': 'カード',
     },
     'ko': {
       'home': '홈', 'transactions': '내역', 'assets': '자산', 'settings': '설정',
       'record': '기록', 'add': '추가', 'save': '저장', 'cancel': '취소', 'delete': '삭제',
       'close': '닫기', 'pay': '상환', 'no_tx': '거래 내역이 없습니다.', 'language': '언어',
       'choose_language': '언어 선택', 'net_worth': '순자산', 'income': '수입',
-      'expense': '지출', 'transfer': '이체', 'quick_hint': '빠른 입력: "커피 25k"',
-      'low_pockets': '예산 부족', 'wallets': '지갑', 'recent_tx': '최근 거래',
-      'search_tx': '거래 검색...', 'all': '전체', 'in_short': '수입', 'out_short': '지출',
-      'delete_tx_q': '거래를 삭제할까요?', 'amount': '금액', 'from_wallet': '보내는 지갑',
-      'wallet': '지갑', 'to_wallet': '받는 지갑', 'category': '카테고리', 'note': '메모',
-      'save_tx': '저장', 'tab_budget': '예산', 'tab_pocket': '포켓',
+      'expense': '지출', 'transfer': '이체', 'wallets': '지갑', 'recent_tx': '최근 거래',
+      'all': '전체', 'in_short': '수입', 'out_short': '지출', 'tab_budget': '예산', 'tab_pocket': '포켓',
       'tab_goal': '목표', 'tab_gold': '금', 'tab_debt': '채무', 'tab_recurring': '정기',
       'budget_month': '이번 달 예산', 'unlimited': '무제한', 'over_limit': '초과!',
       'remaining': '남음', 'paid_off': '완료', 'debt': '부채', 'receivable': '받을 돈',
-      'app_account': '계정', 'login_google': 'Google 로그인', 'local_account': '로컬 계정',
-      'logout': '로그아웃', 'security_lock': '보안 및 잠금', 'bio_lock': '지문 잠금',
-      'lock_now': '지금 잠그기', 'my_wallets': '내 지갑', 'sync_now': '양방향 동기화',
-      'backup_json': 'JSON 백업', 'restore_json': 'JSON 복원', 'copy_github': 'GitHub 링크 복사',
-      'app_locked': 'DompetMe 잠김', 'unlock_bio': '지문으로 잠금 해제',
+      'about_app': '앱 정보', 'check_update': '업데이트 확인', 'days_short': '일',
+      'cat_salary': '급여', 'cat_bonus': '보너스', 'cat_food': '식비',
+      'cat_transport': '교통', 'cat_bills': '공과금/인터넷', 'cat_shopping': '쇼핑',
+      'cat_entertainment': '여가', 'pk_daily': '생활비', 'pk_emergency': '비상금',
+      'wl_cash': '현금 지갑', 'wl_bank': '은행 계좌', 'wl_ewallet': '전자지갑',
+      'wt_cash': '현금', 'wt_bank': '은행', 'wt_ewallet': '전자지갑', 'wt_card': '카드',
     },
     'es': {
       'home': 'Inicio', 'transactions': 'Historial', 'assets': 'Activos', 'settings': 'Ajustes',
@@ -230,10 +279,16 @@ class L10n {
       'close': 'Cerrar', 'pay': 'Pagar', 'no_tx': 'Sin transacciones.', 'language': 'Idioma',
       'choose_language': 'Seleccionar Idioma', 'net_worth': 'Patrimonio Neto', 'income': 'Ingresos',
       'expense': 'Gastos', 'transfer': 'Transferir', 'wallets': 'Billeteras', 'recent_tx': 'Recientes',
-      'all': 'Todo', 'in_short': 'Entrada', 'out_short': 'Salida', 'tab_budget': 'Presupuestos',
-      'tab_pocket': 'Bolsillos', 'tab_goal': 'Metas', 'tab_gold': 'Oro', 'tab_debt': 'Deudas',
-      'tab_recurring': 'Recurrentes', 'login_google': 'Entrar con Google', 'bio_lock': 'Bloqueo con Huella',
-      'sync_now': 'Sincronizar Ahora', 'app_locked': 'DompetMe Bloqueado', 'unlock_bio': 'Desbloquear con Huella',
+      'all': 'Todo', 'in_short': 'Entrada', 'out_short': 'Salida', 'tab_budget': 'Presupuestos', 'tab_pocket': 'Bolsillos',
+      'tab_goal': 'Metas', 'tab_gold': 'Oro', 'tab_debt': 'Deudas', 'tab_recurring': 'Recurrentes',
+      'budget_month': 'Presupuesto Mensual', 'unlimited': 'Sin Límite', 'over_limit': '¡Excedido!',
+      'remaining': 'Restante', 'paid_off': 'Pagado', 'debt': 'Deuda', 'receivable': 'Por Cobrar',
+      'about_app': 'Acerca de', 'check_update': 'Buscar Actualizaciones', 'days_short': 'd',
+      'cat_salary': 'Salario', 'cat_bonus': 'Bono', 'cat_food': 'Comida y Bebida',
+      'cat_transport': 'Transporte', 'cat_bills': 'Facturas e Internet', 'cat_shopping': 'Compras',
+      'cat_entertainment': 'Entretenimiento', 'pk_daily': 'Gastos Diarios', 'pk_emergency': 'Fondo de Emergencia',
+      'wl_cash': 'Efectivo', 'wl_bank': 'Cuenta Bancaria', 'wl_ewallet': 'Billetera Digital',
+      'wt_cash': 'Efectivo', 'wt_bank': 'Banco', 'wt_ewallet': 'Digital', 'wt_card': 'Tarjeta',
     },
     'fr': {
       'home': 'Accueil', 'transactions': 'Historique', 'assets': 'Actifs', 'settings': 'Paramètres',
@@ -241,10 +296,16 @@ class L10n {
       'close': 'Fermer', 'pay': 'Payer', 'no_tx': 'Aucune transaction.', 'language': 'Langue',
       'choose_language': 'Choisir la Langue', 'net_worth': 'Valeur Nette', 'income': 'Revenus',
       'expense': 'Dépenses', 'transfer': 'Transfert', 'wallets': 'Portefeuilles', 'recent_tx': 'Récentes',
-      'all': 'Tout', 'in_short': 'Entrée', 'out_short': 'Sortie', 'tab_budget': 'Budgets',
-      'tab_pocket': 'Poches', 'tab_goal': 'Objectifs', 'tab_gold': 'Or', 'tab_debt': 'Dettes',
-      'tab_recurring': 'Récurrents', 'login_google': 'Connexion Google', 'bio_lock': 'Empreinte Digitale',
-      'sync_now': 'Synchroniser', 'app_locked': 'DompetMe Verrouillé', 'unlock_bio': 'Déverrouiller',
+      'all': 'Tout', 'in_short': 'Entrée', 'out_short': 'Sortie', 'tab_budget': 'Budgets', 'tab_pocket': 'Poches',
+      'tab_goal': 'Objectifs', 'tab_gold': 'Or', 'tab_debt': 'Dettes', 'tab_recurring': 'Récurrents',
+      'budget_month': 'Budgets du Mois', 'unlimited': 'Sans Limite', 'over_limit': 'Dépassé !',
+      'remaining': 'Reste', 'paid_off': 'Payé', 'debt': 'Dette', 'receivable': 'Créance',
+      'about_app': 'À Propos', 'check_update': 'Vérifier les Mises à Jour', 'days_short': 'j',
+      'cat_salary': 'Salaire', 'cat_bonus': 'Prime', 'cat_food': 'Repas & Boissons',
+      'cat_transport': 'Transport', 'cat_bills': 'Factures & Internet', 'cat_shopping': 'Achats',
+      'cat_entertainment': 'Loisirs', 'pk_daily': 'Besoins Quotidiens', 'pk_emergency': 'Fonds d\'Urgence',
+      'wl_cash': 'Espèces', 'wl_bank': 'Compte Bancaire', 'wl_ewallet': 'Portefeuille Num.',
+      'wt_cash': 'Espèces', 'wt_bank': 'Banque', 'wt_ewallet': 'Numérique', 'wt_card': 'Carte',
     },
     'de': {
       'home': 'Start', 'transactions': 'Verlauf', 'assets': 'Vermögen', 'settings': 'Einstellungen',
@@ -252,10 +313,16 @@ class L10n {
       'close': 'Schließen', 'pay': 'Zahlen', 'no_tx': 'Noch keine Buchungen.', 'language': 'Sprache',
       'choose_language': 'Sprache wählen', 'net_worth': 'Reinvermögen', 'income': 'Einnahmen',
       'expense': 'Ausgaben', 'transfer': 'Umbuchen', 'wallets': 'Konten', 'recent_tx': 'Letzte Buchungen',
-      'all': 'Alle', 'in_short': 'Ein', 'out_short': 'Aus', 'tab_budget': 'Budgets',
-      'tab_pocket': 'Töpfe', 'tab_goal': 'Ziele', 'tab_gold': 'Gold', 'tab_debt': 'Schulden',
-      'tab_recurring': 'Daueraufträge', 'login_google': 'Mit Google anmelden', 'bio_lock': 'Fingerabdruck-Sperre',
-      'sync_now': 'Jetzt Synchronisieren', 'app_locked': 'DompetMe Gesperrt', 'unlock_bio': 'Mit Fingerabdruck entsperren',
+      'all': 'Alle', 'in_short': 'Ein', 'out_short': 'Aus', 'tab_budget': 'Budgets', 'tab_pocket': 'Töpfe',
+      'tab_goal': 'Ziele', 'tab_gold': 'Gold', 'tab_debt': 'Schulden', 'tab_recurring': 'Daueraufträge',
+      'budget_month': 'Monatsbudgets', 'unlimited': 'Unbegrenzt', 'over_limit': 'Überschritten!',
+      'remaining': 'Übrig', 'paid_off': 'Bezahlt', 'debt': 'Schuld', 'receivable': 'Forderung',
+      'about_app': 'Über die App', 'check_update': 'Nach Updates suchen', 'days_short': 'T',
+      'cat_salary': 'Gehalt', 'cat_bonus': 'Bonus', 'cat_food': 'Essen & Trinken',
+      'cat_transport': 'Transport', 'cat_bills': 'Rechnungen & Internet', 'cat_shopping': 'Einkaufen',
+      'cat_entertainment': 'Unterhaltung', 'pk_daily': 'Täglicher Bedarf', 'pk_emergency': 'Notgroschen',
+      'wl_cash': 'Bargeld', 'wl_bank': 'Bankkonto', 'wl_ewallet': 'E-Wallet',
+      'wt_cash': 'Bargeld', 'wt_bank': 'Bank', 'wt_ewallet': 'E-Wallet', 'wt_card': 'Karte',
     },
   };
 }
