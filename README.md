@@ -64,12 +64,7 @@ Unduh file rilis terbaru di halaman **[GitHub Releases](https://github.com/zuper
 2. Unduh file **`dompetme-android-v1.4.0.apk`**.
 3. Ketuk file APK → izinkan **Install dari sumber tidak dikenal** jika diminta → ketuk **Install**.
 
-*(Opsional via ADB)*:
-~~~bash
-adb install -r dompetme-android-v1.4.0.apk
-~~~
-
-> **Tips:** Jika gagal menimpa versi lama saat update, lakukan **Backup JSON** (atau **Sync** ke Desktop) terlebih dahulu, lalu uninstall versi lama sebelum memasang versi baru. Pada HP Xiaomi/HyperOS/MIUI, aktifkan **Pasang melalui USB** di *Opsi developer* jika instalasi via ADB ditolak.
+> **Tips:** Jika gagal menimpa versi lama saat update, lakukan **Backup JSON** (atau **Sync** ke Desktop) terlebih dahulu, lalu uninstall versi lama sebelum memasang versi baru.
 
 ---
 
