@@ -28,13 +28,38 @@ class DompetMeApp extends StatefulWidget {
 class _DompetMeAppState extends State<DompetMeApp> {
   ThemeMode _themeMode = ThemeMode.system;
 
+  ThemeData _buildTheme(Brightness brightness) {
+    final isDark = brightness == Brightness.dark;
+    final cs = ColorScheme.fromSeed(seedColor: const Color(0xFF0F766E), brightness: brightness);
+    return ThemeData(
+      useMaterial3: true,
+      colorScheme: cs,
+      scaffoldBackgroundColor: isDark ? const Color(0xFF0B1118) : const Color(0xFFF6F8FA),
+      cardTheme: CardThemeData(
+        elevation: 0,
+        margin: const EdgeInsets.only(bottom: 8),
+        color: isDark ? const Color(0xFF131B24) : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.45)),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        isDense: true,
+        fillColor: isDark ? const Color(0xFF1B2531) : const Color(0xFFF1F5F9),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'DompetMe Self-Host',
+      title: 'DompetMe',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(useMaterial3: true, colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0F766E), brightness: Brightness.light)),
-      darkTheme: ThemeData(useMaterial3: true, colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF14B8A6), brightness: Brightness.dark)),
+      theme: _buildTheme(Brightness.light),
+      darkTheme: _buildTheme(Brightness.dark),
       themeMode: _themeMode,
       home: HomeShell(
         themeMode: _themeMode,
@@ -113,20 +138,22 @@ class _HomeShellState extends State<HomeShell> {
 
   String _walletName(String? id) => _wallets.where((w) => w.id == id).firstOrNull?.name ?? '-';
   String _categoryName(String? id) => _categories.where((c) => c.id == id).firstOrNull?.name ?? 'Tanpa Kategori';
-  String _pocketName(String? id) => _pockets.where((pk) => pk.id == id).firstOrNull?.name ?? '';
 
   Future<void> _submitQuickEntry() async {
     if (_wallets.isEmpty) return;
     final parsed = QuickParser.parse(_quickCtrl.text, _categories);
     if (parsed == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Contoh: "kopi 25rb" atau "gaji 5jt"')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Contoh: "kopi 25rb" atau "gaji 8jt"')));
       return;
     }
     final now = DateTime.now().toUtc().toIso8601String();
-    await DbHelper.instance.upsertTransaction(TransactionItem(id: _uuid.v4(), walletId: _wallets.first.id, categoryId: parsed.categoryId, type: parsed.type, amount: parsed.amount, note: parsed.note, date: now, updatedAt: now));
+    await DbHelper.instance.upsertTransaction(TransactionItem(
+      id: _uuid.v4(), walletId: _wallets.first.id, categoryId: parsed.categoryId,
+      type: parsed.type, amount: parsed.amount, note: parsed.note, date: now, updatedAt: now,
+    ));
     _quickCtrl.clear();
     await _reloadData();
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Tercatat: ${parsed.note} (${_fmt.format(parsed.amount)})')));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Tercatat: ${parsed.note}')));
   }
 
   @override
@@ -141,12 +168,19 @@ class _HomeShellState extends State<HomeShell> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('DompetMe', style: TextStyle(fontWeight: FontWeight.bold)),
+        scrolledUnderElevation: 0,
+        backgroundColor: Colors.transparent,
+        title: Row(children: [
+          ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.asset('assets/icon.png', width: 28, height: 28)),
+          const SizedBox(width: 10),
+          const Text('DompetMe', style: TextStyle(fontWeight: FontWeight.bold)),
+        ]),
         actions: [
-          IconButton(icon: Icon(_privacyMode ? Icons.visibility_off : Icons.visibility), onPressed: () => setState(() => _privacyMode = !_privacyMode)),
-          IconButton(icon: Icon(widget.themeMode == ThemeMode.dark ? Icons.light_mode : Icons.dark_mode), onPressed: widget.onToggleTheme),
           if (SelfHostServer.instance.isRunning)
-            Padding(padding: const EdgeInsets.only(right: 12), child: Chip(avatar: const Icon(Icons.dns, size: 16, color: Colors.green), label: Text(':${SelfHostServer.instance.port}'))),
+            const Padding(padding: EdgeInsets.only(right: 4), child: Icon(Icons.circle, size: 10, color: Colors.green)),
+          IconButton(icon: Icon(_privacyMode ? Icons.visibility_off_outlined : Icons.visibility_outlined), onPressed: () => setState(() => _privacyMode = !_privacyMode)),
+          IconButton(icon: Icon(widget.themeMode == ThemeMode.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined), onPressed: widget.onToggleTheme),
+          const SizedBox(width: 4),
         ],
       ),
       body: _loading
@@ -158,10 +192,10 @@ class _HomeShellState extends State<HomeShell> {
                   onDestinationSelected: (i) => setState(() => _tabIndex = i),
                   labelType: NavigationRailLabelType.all,
                   destinations: const [
-                    NavigationRailDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: Text('Beranda')),
+                    NavigationRailDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: Text('Beranda')),
                     NavigationRailDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: Text('Transaksi')),
-                    NavigationRailDestination(icon: Icon(Icons.savings_outlined), selectedIcon: Icon(Icons.savings), label: Text('Aset & Target')),
-                    NavigationRailDestination(icon: Icon(Icons.dns_outlined), selectedIcon: Icon(Icons.dns), label: Text('Host & GitHub')),
+                    NavigationRailDestination(icon: Icon(Icons.savings_outlined), selectedIcon: Icon(Icons.savings), label: Text('Aset')),
+                    NavigationRailDestination(icon: Icon(Icons.tune_outlined), selectedIcon: Icon(Icons.tune), label: Text('Pengaturan')),
                   ],
                 ),
               Expanded(child: pages[_tabIndex]),
@@ -172,10 +206,10 @@ class _HomeShellState extends State<HomeShell> {
               selectedIndex: _tabIndex,
               onDestinationSelected: (i) => setState(() => _tabIndex = i),
               destinations: const [
-                NavigationDestination(icon: Icon(Icons.dashboard), label: 'Beranda'),
-                NavigationDestination(icon: Icon(Icons.receipt_long), label: 'Transaksi'),
-                NavigationDestination(icon: Icon(Icons.savings), label: 'Aset & Target'),
-                NavigationDestination(icon: Icon(Icons.dns), label: 'Host & GitHub'),
+                NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Beranda'),
+                NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'Transaksi'),
+                NavigationDestination(icon: Icon(Icons.savings_outlined), selectedIcon: Icon(Icons.savings), label: 'Aset'),
+                NavigationDestination(icon: Icon(Icons.tune_outlined), selectedIcon: Icon(Icons.tune), label: 'Pengaturan'),
               ],
             ),
       floatingActionButton: FloatingActionButton.extended(onPressed: _showAddTransactionSheet, icon: const Icon(Icons.add), label: const Text('Catat')),
@@ -187,94 +221,121 @@ class _HomeShellState extends State<HomeShell> {
     return RefreshIndicator(
       onRefresh: _reloadData,
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 90),
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              child: Row(children: [
-                const Icon(Icons.bolt, color: Colors.amber),
-                const SizedBox(width: 8),
-                Expanded(child: TextField(controller: _quickCtrl, decoration: const InputDecoration(hintText: 'Catat cepat: "kopi 25rb" atau "gaji 8jt"', border: InputBorder.none), onSubmitted: (_) => _submitQuickEntry())),
-                FilledButton.tonal(onPressed: _submitQuickEntry, child: const Text('Simpan')),
-              ]),
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [Color(0xFF0F766E), Color(0xFF14B8A6)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+              borderRadius: BorderRadius.circular(20),
             ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Kekayaan Bersih', style: TextStyle(color: Colors.white70, fontSize: 13)),
+              const SizedBox(height: 4),
+              Text(_money(_netWorth), style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 16),
+              Row(children: [
+                Expanded(child: _heroStat('Pemasukan', _monthlyTotal('income'), Icons.south_west)),
+                const SizedBox(width: 10),
+                Expanded(child: _heroStat('Pengeluaran', _monthlyTotal('expense'), Icons.north_east)),
+              ]),
+            ]),
           ),
           const SizedBox(height: 12),
           Card(
-            color: Theme.of(context).colorScheme.primaryContainer,
             child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Total Kekayaan Bersih (Net Worth)'),
-                const SizedBox(height: 4),
-                Text(_money(_netWorth), style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
-                const SizedBox(height: 8),
-                Text('Dompet ${_money(_walletTotal)} • Emas ${_money(_goldTotal)} • Piutang ${_money(_recvTotal)} • Utang ${_money(_debtTotal)}', style: Theme.of(context).textTheme.bodySmall),
-                const SizedBox(height: 14),
-                Row(children: [
-                  Expanded(child: _pill('Pemasukan (Bln Ini)', _monthlyTotal('income'), Colors.green)),
-                  const SizedBox(width: 12),
-                  Expanded(child: _pill('Pengeluaran (Bln Ini)', _monthlyTotal('expense'), Colors.red)),
-                ]),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              child: Row(children: [
+                const Icon(Icons.bolt, color: Colors.amber, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _quickCtrl,
+                    decoration: const InputDecoration(hintText: 'Catat cepat: "kopi 25rb" atau "gaji 8jt"', filled: false, border: InputBorder.none),
+                    onSubmitted: (_) => _submitQuickEntry(),
+                  ),
+                ),
+                IconButton.filledTonal(onPressed: _submitQuickEntry, icon: const Icon(Icons.send, size: 18)),
               ]),
             ),
           ),
-          if (lowPockets.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Card(color: Colors.orange.withValues(alpha: 0.15), child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Row(children: [Icon(Icons.warning_amber, color: Colors.orange), SizedBox(width: 8), Text('Peringatan Kantong Menipis', style: TextStyle(fontWeight: FontWeight.bold))]),
-              ...lowPockets.map((pk) => Text('• ${pk.name}: sisa ${_money(pk.currentBalance)}')),
-            ]))),
-          ],
-          const SizedBox(height: 18),
-          Text('Dompet Saya', style: Theme.of(context).textTheme.titleMedium),
+          if (lowPockets.isNotEmpty)
+            Card(
+              color: Colors.orange.withValues(alpha: 0.12),
+              child: ListTile(
+                dense: true,
+                leading: const Icon(Icons.warning_amber_rounded, color: Colors.orange),
+                title: Text('Kantong menipis: ${lowPockets.map((e) => e.name).join(', ')}'),
+              ),
+            ),
+          const SizedBox(height: 14),
+          Text('Dompet', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
           SizedBox(
-            height: 105,
+            height: 86,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: _wallets.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 12),
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
               itemBuilder: (_, i) {
                 final w = _wallets[i];
-                return SizedBox(width: 185, child: Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  Row(children: [CircleAvatar(radius: 6, backgroundColor: Color(w.colorValue)), const SizedBox(width: 8), Expanded(child: Text(w.name, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)))]),
-                  Text(_money(w.currentBalance), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                  Text(w.type, style: Theme.of(context).textTheme.bodySmall),
-                ]))));
+                return SizedBox(
+                  width: 165,
+                  child: Card(
+                    margin: EdgeInsets.zero,
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                        Row(children: [
+                          CircleAvatar(radius: 5, backgroundColor: Color(w.colorValue)),
+                          const SizedBox(width: 6),
+                          Expanded(child: Text(w.name, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12))),
+                        ]),
+                        Text(_money(w.currentBalance), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                      ]),
+                    ),
+                  ),
+                );
               },
             ),
           ),
           const SizedBox(height: 18),
-          Text('Transaksi Terbaru', style: Theme.of(context).textTheme.titleMedium),
+          Text('Transaksi Terbaru', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
-          if (_transactions.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(24), child: Center(child: Text('Belum ada transaksi.')))) else ..._transactions.take(10).map(_txTile),
-          const SizedBox(height: 80),
+          if (_transactions.isEmpty)
+            const Card(child: Padding(padding: EdgeInsets.all(24), child: Center(child: Text('Belum ada transaksi.'))))
+          else
+            ..._transactions.take(6).map(_txTile),
         ],
       ),
     );
   }
 
-  Widget _pill(String title, double val, Color color) => Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(10)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: const TextStyle(fontSize: 11)), const SizedBox(height: 4), Text(_money(val), style: TextStyle(fontWeight: FontWeight.bold, color: color))]),
+  Widget _heroStat(String label, double val, IconData icon) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
+        child: Row(children: [
+          Icon(icon, color: Colors.white, size: 16),
+          const SizedBox(width: 8),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11)),
+            Text(_money(val), overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+          ])),
+        ]),
       );
 
   Widget _txTile(TransactionItem t) {
     final isInc = t.type == 'income', isTrf = t.type == 'transfer';
-    final color = isInc ? Colors.green : (isTrf ? Colors.blue : Colors.red);
+    final color = isInc ? Colors.teal : (isTrf ? Colors.blue : Colors.redAccent);
     final prefix = isInc ? '+' : (isTrf ? '⇄ ' : '-');
-    final title = isTrf ? 'Transfer: ${_walletName(t.walletId)} → ${_walletName(t.toWalletId)}' : _categoryName(t.categoryId);
-    final pk = _pocketName(t.pocketId);
-    final dateStr = DateFormat('dd MMM yyyy, HH:mm').format(DateTime.parse(t.date).toLocal());
+    final title = isTrf ? '${_walletName(t.walletId)} → ${_walletName(t.toWalletId)}' : _categoryName(t.categoryId);
+    final dateStr = DateFormat('dd MMM, HH:mm').format(DateTime.parse(t.date).toLocal());
 
     return Card(
       child: ListTile(
-        leading: CircleAvatar(backgroundColor: color.withValues(alpha: 0.15), child: Icon(isInc ? Icons.arrow_downward : (isTrf ? Icons.swap_horiz : Icons.arrow_upward), color: color)),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text('${t.note.isNotEmpty ? '${t.note} • ' : ''}${_walletName(t.walletId)}${pk.isNotEmpty ? ' ($pk)' : ''} • $dateStr', maxLines: 2, overflow: TextOverflow.ellipsis),
+        leading: CircleAvatar(backgroundColor: color.withValues(alpha: 0.12), child: Icon(isInc ? Icons.south_west : (isTrf ? Icons.swap_horiz : Icons.north_east), color: color, size: 18)),
+        title: Text(t.note.isNotEmpty ? t.note : title, style: const TextStyle(fontWeight: FontWeight.w600)),
+        subtitle: Text('$title • ${_walletName(t.walletId)} • $dateStr', maxLines: 1, overflow: TextOverflow.ellipsis),
         trailing: Text('$prefix${_money(t.amount)}', style: TextStyle(fontWeight: FontWeight.bold, color: color)),
         onLongPress: () async {
           final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(title: const Text('Hapus transaksi?'), actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')), FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Hapus'))]));
@@ -296,21 +357,21 @@ class _HomeShellState extends State<HomeShell> {
 
     return Column(children: [
       Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
         child: Column(children: [
           Row(children: [
-            Expanded(child: TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Cari catatan atau kategori...', border: OutlineInputBorder(), isDense: true), onChanged: (v) => setState(() => _searchQuery = v))),
+            Expanded(child: TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Cari transaksi...'), onChanged: (v) => setState(() => _searchQuery = v))),
             const SizedBox(width: 8),
             IconButton.filledTonal(tooltip: 'Ekspor CSV', icon: const Icon(Icons.table_view), onPressed: _exportCsv),
           ]),
           const SizedBox(height: 8),
           SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
-            for (final e in const {'all': 'Semua', 'expense': 'Pengeluaran', 'income': 'Pemasukan', 'transfer': 'Transfer'}.entries)
+            for (final e in const {'all': 'Semua', 'expense': 'Keluar', 'income': 'Masuk', 'transfer': 'Transfer'}.entries)
               Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(label: Text(e.value), selected: _filterType == e.key, onSelected: (_) => setState(() => _filterType = e.key))),
           ])),
         ]),
       ),
-      Expanded(child: ListView.builder(padding: const EdgeInsets.fromLTRB(12, 0, 12, 80), itemCount: filtered.length, itemBuilder: (_, i) => _txTile(filtered[i]))),
+      Expanded(child: ListView.builder(padding: const EdgeInsets.fromLTRB(16, 0, 16, 90), itemCount: filtered.length, itemBuilder: (_, i) => _txTile(filtered[i]))),
     ]);
   }
 
@@ -342,22 +403,22 @@ class _HomeShellState extends State<HomeShell> {
         child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           SegmentedButton<String>(segments: const [ButtonSegment(value: 'expense', label: Text('Keluar')), ButtonSegment(value: 'income', label: Text('Masuk')), ButtonSegment(value: 'transfer', label: Text('Transfer'))], selected: {txType}, onSelectionChanged: (s) => setSheet(() => txType = s.first)),
           const SizedBox(height: 12),
-          TextField(controller: amountCtrl, keyboardType: TextInputType.number, autofocus: true, decoration: const InputDecoration(labelText: 'Nominal (Rp)', border: OutlineInputBorder())),
+          TextField(controller: amountCtrl, keyboardType: TextInputType.number, autofocus: true, decoration: const InputDecoration(labelText: 'Nominal (Rp)')),
           const SizedBox(height: 10),
-          DropdownButtonFormField<String>(initialValue: walletId, decoration: InputDecoration(labelText: txType == 'transfer' ? 'Dari Dompet' : 'Dompet', border: const OutlineInputBorder()), items: _wallets.map((w) => DropdownMenuItem(value: w.id, child: Text(w.name))).toList(), onChanged: (v) => setSheet(() => walletId = v!)),
+          DropdownButtonFormField<String>(initialValue: walletId, decoration: InputDecoration(labelText: txType == 'transfer' ? 'Dari Dompet' : 'Dompet'), items: _wallets.map((w) => DropdownMenuItem(value: w.id, child: Text(w.name))).toList(), onChanged: (v) => setSheet(() => walletId = v!)),
           if (walletPockets.isNotEmpty && txType != 'transfer') ...[
             const SizedBox(height: 10),
-            DropdownButtonFormField<String?>(initialValue: pocketId, decoration: const InputDecoration(labelText: 'Kantong / Pos (Opsional)', border: OutlineInputBorder()), items: [const DropdownMenuItem<String?>(value: null, child: Text('Tanpa Kantong')), ...walletPockets.map((pk) => DropdownMenuItem<String?>(value: pk.id, child: Text(pk.name)))], onChanged: (v) => setSheet(() => pocketId = v)),
+            DropdownButtonFormField<String?>(initialValue: pocketId, decoration: const InputDecoration(labelText: 'Kantong (Opsional)'), items: [const DropdownMenuItem<String?>(value: null, child: Text('Tanpa Kantong')), ...walletPockets.map((pk) => DropdownMenuItem<String?>(value: pk.id, child: Text(pk.name)))], onChanged: (v) => setSheet(() => pocketId = v)),
           ],
           const SizedBox(height: 10),
           if (txType == 'transfer') ...[
-            DropdownButtonFormField<String>(initialValue: toWalletId, decoration: const InputDecoration(labelText: 'Ke Dompet', border: OutlineInputBorder()), items: _wallets.map((w) => DropdownMenuItem(value: w.id, child: Text(w.name))).toList(), onChanged: (v) => setSheet(() => toWalletId = v)),
+            DropdownButtonFormField<String>(initialValue: toWalletId, decoration: const InputDecoration(labelText: 'Ke Dompet'), items: _wallets.map((w) => DropdownMenuItem(value: w.id, child: Text(w.name))).toList(), onChanged: (v) => setSheet(() => toWalletId = v)),
             const SizedBox(height: 10),
-            TextField(controller: adminCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Biaya Admin', border: OutlineInputBorder())),
+            TextField(controller: adminCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Biaya Admin')),
           ] else
-            DropdownButtonFormField<String>(initialValue: categoryId, decoration: const InputDecoration(labelText: 'Kategori', border: OutlineInputBorder()), items: cats.map((c) => DropdownMenuItem(value: c.id, child: Text(c.name))).toList(), onChanged: (v) => setSheet(() => categoryId = v)),
+            DropdownButtonFormField<String>(initialValue: categoryId, decoration: const InputDecoration(labelText: 'Kategori'), items: cats.map((c) => DropdownMenuItem(value: c.id, child: Text(c.name))).toList(), onChanged: (v) => setSheet(() => categoryId = v)),
           const SizedBox(height: 10),
-          TextField(controller: noteCtrl, decoration: const InputDecoration(labelText: 'Catatan', border: OutlineInputBorder())),
+          TextField(controller: noteCtrl, decoration: const InputDecoration(labelText: 'Catatan')),
           const SizedBox(height: 14),
           SizedBox(width: double.infinity, child: FilledButton(onPressed: () async {
             final amt = double.tryParse(amountCtrl.text) ?? 0;
