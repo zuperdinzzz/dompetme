@@ -30,8 +30,7 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   static const _githubOwner = 'zuperdinzzz';
-  static const _githubRepoUrl =
-      'https://github.com/zuperdinzzz/dompetme'\;
+  static const _githubRepoUrl = "https:" "//github.com/zuperdinzzz/dompetme";
 
   final _hostCtrl = TextEditingController(text: '192.168.6.100:8088');
   final _tokenCtrl = TextEditingController(text: 'dompetme123');
