@@ -110,7 +110,7 @@ class AuthService {
     if (Platform.isAndroid || Platform.isIOS || Platform.isMacOS) {
       final savedWeb = await DbHelper.instance.getSetting('google_web_client_id');
       final webClientId = (savedWeb != null && savedWeb.trim().isNotEmpty) ? savedWeb : _envWebClientId;
-      if (webClientId == null || webClientId.trim().isEmpty) {
+      if (webClientId.trim().isEmpty) {
         throw Exception('Atur Google Web Client ID terlebih dahulu di pengaturan akun.');
       }
       if (!_googleInited || _initedServerClientId != webClientId) {
@@ -137,7 +137,7 @@ class AuthService {
     final savedSec = await DbHelper.instance.getSetting('google_desktop_client_secret');
     final clientId = (savedDesk != null && savedDesk.trim().isNotEmpty) ? savedDesk : _envDesktopClientId;
     final clientSecret = (savedSec != null && savedSec.trim().isNotEmpty) ? savedSec : _envDesktopClientSecret;
-    if (clientId == null || clientId.trim().isEmpty) {
+    if (clientId.trim().isEmpty) {
       throw Exception('Atur Google Desktop Client ID terlebih dahulu di pengaturan akun.');
     }
 

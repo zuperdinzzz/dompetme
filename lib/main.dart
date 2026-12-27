@@ -289,6 +289,14 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             ]),
           ),
           const SizedBox(height: 12),
+          Row(children: [
+            Expanded(child: _quickActionBtn(t('out_short'), Icons.north_east, Colors.redAccent, () => _showAddTransactionSheet(initialType: 'expense'))),
+            const SizedBox(width: 8),
+            Expanded(child: _quickActionBtn(t('in_short'), Icons.south_west, Colors.teal, () => _showAddTransactionSheet(initialType: 'income'))),
+            const SizedBox(width: 8),
+            Expanded(child: _quickActionBtn(t('transfer'), Icons.swap_horiz, Colors.blue, () => _showAddTransactionSheet(initialType: 'transfer'))),
+          ]),
+          const SizedBox(height: 12),
           Card(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -328,6 +336,23 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       ),
     );
   }
+
+    Widget _quickActionBtn(String label, IconData icon, Color color, VoidCallback onTap) => Material(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Column(children: [
+              Icon(icon, color: color, size: 22),
+              const SizedBox(height: 4),
+              Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 12)),
+            ]),
+          ),
+        ),
+      );
 
   Widget _heroStat(String label, double val, IconData icon) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -404,9 +429,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${t('csv_exported')}: ${file.path}')));
   }
 
-  Future<void> _showAddTransactionSheet() async {
+  Future<void> _showAddTransactionSheet({String initialType = 'expense'}) async {
     if (_wallets.isEmpty) return;
-    String txType = 'expense', walletId = _wallets.first.id;
+    String txType = initialType, walletId = _wallets.first.id;
     String? toWalletId = _wallets.length > 1 ? _wallets[1].id : _wallets.first.id, pocketId, categoryId = _categories.where((c) => c.type == 'expense').firstOrNull?.id;
     final amountCtrl = TextEditingController(), adminCtrl = TextEditingController(text: '0'), noteCtrl = TextEditingController();
 

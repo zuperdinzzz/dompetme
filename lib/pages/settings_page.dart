@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 import '../database/db_helper.dart';
 import '../models/finance_models.dart';
@@ -39,6 +40,7 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   static const _githubOwner = 'zuperdinzzz';
   static const _githubRepoUrl = "https:" "//github.com/zuperdinzzz/dompetme";
+  static const _websiteUrl = "https:" "//zuperdinzzz-blue.vercel.app/html/";
 
   final _hostCtrl = TextEditingController(text: '192.168.6.100:8088');
   final _syncTokenCtrl = TextEditingController();
@@ -285,30 +287,56 @@ class _SettingsPageState extends State<SettingsPage> {
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.asset('assets/icon.png', width: 44, height: 44)),
+                ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.asset('assets/icon.png', width: 46, height: 46)),
                 const SizedBox(width: 12),
-                const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('DompetMe v1.3.0', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                  Text('GitHub: @$_githubOwner'),
-                ]),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${t('about_app')} • DompetMe v1.4.0', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                  const Text('Developer: @$_githubOwner • Local-First SQLite', style: TextStyle(fontSize: 12)),
+                ])),
               ]),
-              const SizedBox(height: 12),
-              const SelectableText('$_githubRepoUrl\nSQLite Self-Hosted • Android, Linux & Windows', style: TextStyle(fontFamily: 'monospace', fontSize: 12)),
-              const SizedBox(height: 10),
-              FilledButton.tonalIcon(
-                onPressed: () async {
-                  final messenger = ScaffoldMessenger.of(context);
-                  await Clipboard.setData(const ClipboardData(text: _githubRepoUrl));
-                  messenger.showSnackBar(SnackBar(content: Text(t('github_copied'))));
-                },
-                icon: const Icon(Icons.copy, size: 18),
-                label: Text(t('copy_github')),
+              const Divider(height: 22),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const CircleAvatar(child: Icon(Icons.code, size: 20)),
+                title: Text(t('open_github'), style: const TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: const Text(_githubRepoUrl, style: TextStyle(fontSize: 12)),
+                trailing: IconButton(
+                  tooltip: t('copy_github'),
+                  icon: const Icon(Icons.copy, size: 18),
+                  onPressed: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    await Clipboard.setData(const ClipboardData(text: _githubRepoUrl));
+                    messenger.showSnackBar(SnackBar(content: Text(t('github_copied'))));
+                  },
+                ),
+                onTap: () => _openUrl(_githubRepoUrl),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const CircleAvatar(child: Icon(Icons.public, size: 20)),
+                title: Text(t('open_website'), style: const TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: const Text(_websiteUrl, style: TextStyle(fontSize: 12)),
+                trailing: IconButton(
+                  icon: const Icon(Icons.copy, size: 18),
+                  onPressed: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    await Clipboard.setData(const ClipboardData(text: _websiteUrl));
+                    messenger.showSnackBar(SnackBar(content: Text(t('github_copied'))));
+                  },
+                ),
+                onTap: () => _openUrl(_websiteUrl),
               ),
             ]),
           ),
         ),
       ],
     );
+  }
+
+    Future<void> _openUrl(String url) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    if (!ok) messenger.showSnackBar(SnackBar(content: Text('Error: $url')));
   }
 
   Future<void> _loginGoogle() async {
