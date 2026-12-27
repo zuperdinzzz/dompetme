@@ -83,9 +83,9 @@ class L10n {
               final l = languages[i];
               final selected = l.code == current;
               return ListTile(
+                dense: true,
                 leading: Text(l.flag, style: const TextStyle(fontSize: 22)),
                 title: Text(l.name, style: TextStyle(fontWeight: selected ? FontWeight.bold : FontWeight.normal)),
-                subtitle: Text(l.currencySymbol.trim(), style: const TextStyle(fontSize: 11)),
                 trailing: selected ? Icon(Icons.check_circle, color: Theme.of(ctx).colorScheme.primary) : null,
                 onTap: () { Navigator.pop(ctx); onSelect(l.code); },
               );
