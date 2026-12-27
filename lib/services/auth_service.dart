@@ -10,6 +10,10 @@ import 'package:shelf/shelf_io.dart' as shelf_io;
 import 'package:url_launcher/url_launcher.dart';
 import '../database/db_helper.dart';
 
+const _envWebClientId = String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
+const _envDesktopClientId = String.fromEnvironment('GOOGLE_DESKTOP_CLIENT_ID');
+const _envDesktopClientSecret = String.fromEnvironment('GOOGLE_DESKTOP_CLIENT_SECRET');
+
 class UserAccount {
   final String name;
   final String email;
@@ -104,7 +108,8 @@ class AuthService {
 
   Future<UserAccount> signInWithGoogle() async {
     if (Platform.isAndroid || Platform.isIOS || Platform.isMacOS) {
-      final webClientId = await DbHelper.instance.getSetting('google_web_client_id');
+      final savedWeb = await DbHelper.instance.getSetting('google_web_client_id');
+      final webClientId = (savedWeb != null && savedWeb.trim().isNotEmpty) ? savedWeb : _envWebClientId;
       if (webClientId == null || webClientId.trim().isEmpty) {
         throw Exception('Atur Google Web Client ID terlebih dahulu di pengaturan akun.');
       }
@@ -128,8 +133,10 @@ class AuthService {
   }
 
   Future<UserAccount> _signInGoogleDesktopOAuth() async {
-    final clientId = await DbHelper.instance.getSetting('google_desktop_client_id');
-    final clientSecret = await DbHelper.instance.getSetting('google_desktop_client_secret') ?? '';
+    final savedDesk = await DbHelper.instance.getSetting('google_desktop_client_id');
+    final savedSec = await DbHelper.instance.getSetting('google_desktop_client_secret');
+    final clientId = (savedDesk != null && savedDesk.trim().isNotEmpty) ? savedDesk : _envDesktopClientId;
+    final clientSecret = (savedSec != null && savedSec.trim().isNotEmpty) ? savedSec : _envDesktopClientSecret;
     if (clientId == null || clientId.trim().isEmpty) {
       throw Exception('Atur Google Desktop Client ID terlebih dahulu di pengaturan akun.');
     }
