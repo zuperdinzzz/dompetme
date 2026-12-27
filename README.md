@@ -47,6 +47,25 @@
 
 ---
 
+## Supported Languages
+
+All 10 languages can be switched anytime from the globe icon (`🌐`) or **Settings → Language**. Currency formatting and default categories update automatically with built-in vector flags.
+
+| Flag | Language | Code | Currency | Notes |
+|:---:|---|:---:|:---:|---|
+| 🇺🇸 | English | `en` | `$` | Default |
+| 🇮🇩 | Bahasa Indonesia | `id` | `Rp` | — |
+| 🇲🇾 | Bahasa Melayu | `ms` | `RM` | — |
+| 🇸🇦 | العربية (Arabic) | `ar` | `SAR` | Auto RTL layout |
+| 🇨🇳 | 中文 (Chinese) | `zh` | `¥` | — |
+| 🇯🇵 | 日本語 (Japanese) | `ja` | `¥` | — |
+| 🇰🇷 | 한국어 (Korean) | `ko` | `₩` | — |
+| 🇪🇸 | Español (Spanish) | `es` | `€` | — |
+| 🇫🇷 | Français (French) | `fr` | `€` | — |
+| 🇩🇪 | Deutsch (German) | `de` | `€` | — |
+
+---
+
 ## Self-Host Sync Guide
 
 1. Ensure your **Android** phone and **Linux / Windows** PC are on the same **Wi-Fi** or connected via **Tailscale**.

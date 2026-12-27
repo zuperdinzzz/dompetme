@@ -49,6 +49,25 @@
 
 ---
 
+## Bahasa yang Didukung
+
+Ke-10 bahasa dapat diganti kapan saja melalui ikon bola dunia (`🌐`) atau menu **Pengaturan → Bahasa**. Format mata uang dan nama kategori bawaan otomatis berubah mengikuti bahasa pilihan dengan ikon bendera vektor bawaan.
+
+| Bendera | Bahasa | Kode | Mata Uang | Catatan |
+|:---:|---|:---:|:---:|---|
+| 🇺🇸 | English | `en` | `$` | Default |
+| 🇮🇩 | Bahasa Indonesia | `id` | `Rp` | — |
+| 🇲🇾 | Bahasa Melayu | `ms` | `RM` | — |
+| 🇸🇦 | العربية (Arab) | `ar` | `SAR` | Tata letak RTL otomatis |
+| 🇨🇳 | 中文 (Mandarin) | `zh` | `¥` | — |
+| 🇯🇵 | 日本語 (Jepang) | `ja` | `¥` | — |
+| 🇰🇷 | 한국어 (Korea) | `ko` | `₩` | — |
+| 🇪🇸 | Español (Spanyol) | `es` | `€` | — |
+| 🇫🇷 | Français (Prancis) | `fr` | `€` | — |
+| 🇩🇪 | Deutsch (Jerman) | `de` | `€` | — |
+
+---
+
 ## Cara Menggunakan Sinkronisasi Self-Host
 
 1. Pastikan HP **Android** dan PC (**Linux / Windows**) berada di **Wi-Fi yang sama** atau terhubung lewat **Tailscale**.
