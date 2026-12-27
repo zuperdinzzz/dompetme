@@ -130,3 +130,13 @@ lib/
 - **Bio-in-Link / Website**: [zuperdinzzz-blue.vercel.app/html](https://zuperdinzzz-blue.vercel.app)
 - **Repository Proyek**: [github.com/zuperdinzzz/dompetme](https://github.com/zuperdinzzz/dompetme)
 - **Terinspirasi dari**: [ilramdhan/dompetku](https://github.com/ilramdhan/dompetku)
+
+---
+
+## Komunitas, Keamanan & Lisensi
+
+- **[License (MIT)](LICENSE)** — Bebas digunakan, dimodifikasi, dan dibagikan sesuai ketentuan MIT License.
+- **[Code of Conduct](CODE_OF_CONDUCT.md)** — Pedoman perilaku dan etika komunitas.
+- **[Contributing](CONTRIBUTING.md)** — Panduan melaporkan bug, mengusulkan fitur, dan mengirim Pull Request.
+- **[Security Policy](SECURITY.md)** — Kebijakan keamanan dan cara melaporkan celah keamanan secara privat.
+- **[Accessibility](ACCESSIBILITY.md)** — Komitmen serta daftar fitur aksesibilitas di DompetMe.
