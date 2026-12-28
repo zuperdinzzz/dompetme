@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 import '../database/db_helper.dart';
 import '../models/finance_models.dart';
 import '../utils/app_strings.dart';
+import 'analytics_page.dart';
 
 class AssetsPage extends StatefulWidget {
   final String lang;
@@ -45,7 +46,7 @@ class _AssetsPageState extends State<AssetsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final tabs = [t('tab_budget'), t('tab_pocket'), t('tab_goal'), t('tab_gold'), t('tab_debt'), t('tab_recurring')];
+    final tabs = [t('tab_analytics'), t('tab_budget'), t('tab_pocket'), t('tab_goal'), t('tab_gold'), t('tab_debt'), t('tab_recurring')];
     return Column(
       children: [
         SingleChildScrollView(
@@ -65,11 +66,12 @@ class _AssetsPageState extends State<AssetsPage> {
 
   List<Widget> _buildSection() {
     switch (_section) {
-      case 0: return _buildBudgets();
-      case 1: return _buildPockets();
-      case 2: return _buildGoals();
-      case 3: return _buildGold();
-      case 4: return _buildDebts();
+      case 0: return [AnalyticsPage(lang: widget.lang, transactions: widget.transactions, categories: widget.categories, money: widget.money)];
+      case 1: return _buildBudgets();
+      case 2: return _buildPockets();
+      case 3: return _buildGoals();
+      case 4: return _buildGold();
+      case 5: return _buildDebts();
       default: return _buildRecurring();
     }
   }

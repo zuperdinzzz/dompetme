@@ -21,7 +21,7 @@ class UpdateInfo {
 }
 
 class UpdateService {
-  static const String currentVersion = '1.4.4';
+  static const String currentVersion = '1.5.0';
   static const String _repo = 'zuperdinzzz/dompetme';
   static const String _apiUrl = "https:" "//api.github.com/repos/$_repo/releases/latest";
   static const String releasesPage = "https:" "//github.com/$_repo/releases/latest";

@@ -46,6 +46,7 @@ class _DompetMeAppState extends State<DompetMeApp> {
     final cs = ColorScheme.fromSeed(seedColor: const Color(0xFF0F766E), brightness: brightness);
     return ThemeData(
       useMaterial3: true,
+      fontFamily: 'PlusJakartaSans',
       colorScheme: cs,
       scaffoldBackgroundColor: isDark ? const Color(0xFF0B1118) : const Color(0xFFF6F8FA),
       cardTheme: CardThemeData(
