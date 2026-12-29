@@ -25,6 +25,21 @@ class L10n {
   static LangInfo infoOf(String code) =>
       languages.where((l) => l.code == code).firstOrNull ?? languages.first;
 
+
+  static const List<int> walletPalette = [
+    0xFF0F766E, 0xFF10B981, 0xFF2563EB, 0xFF4F46E5, 0xFF7C3AED,
+    0xFFEC4899, 0xFFEF4444, 0xFFF97316, 0xFFF59E0B, 0xFF475569,
+  ];
+
+  static TextStyle numStyle({double? size, FontWeight weight = FontWeight.bold, Color? color}) =>
+      TextStyle(
+        fontFamily: 'JetBrainsMono',
+        fontSize: size,
+        fontWeight: weight,
+        color: color,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      );
+
   static String nameOf(String code) => infoOf(code).name;
   static String currencySymbol(String code) => infoOf(code).currencySymbol;
   static String maskedMoney(String code) => '${currencySymbol(code)}••••••';
@@ -110,7 +125,7 @@ class L10n {
       'wallet': 'Dompet', 'to_wallet': 'Ke Dompet', 'pocket_opt': 'Kantong (Opsional)',
       'no_pocket': 'Tanpa Kantong', 'admin_fee': 'Biaya Admin', 'category': 'Kategori', 'note': 'Catatan',
       'save_tx': 'Simpan Transaksi', 'saved_msg': 'Tercatat', 'quick_example': 'Contoh: "kopi 25rb" atau "gaji 8jt"',
-      'csv_exported': 'CSV diekspor', 'tab_analytics': 'Analitik', 'monthly': 'Bulanan', 'yearly': 'Tahunan', 'net_cashflow': 'Arus Kas Bersih', 'savings_rate': 'Rasio Tabungan', 'cashflow_trend': 'Tren Arus Kas', 'expense_breakdown': 'Rincian Pengeluaran', 'top_expenses': 'Pengeluaran Terbesar', 'no_expense_data': 'Belum ada pengeluaran di periode ini.', 'tab_budget': 'Anggaran', 'tab_pocket': 'Kantong',
+      'csv_exported': 'CSV diekspor', 'tab_analytics': 'Analitik', 'tab_report': 'Laporan', 'print_pdf': 'Cetak / PDF', 'wallet_color': 'Pilih Warna', 'edit_wallet': 'Edit Dompet', 'edit_tx': 'Edit Transaksi', 'edit': 'Edit', 'wallet_summary': 'Ringkasan per Dompet', 'cat_summary': 'Ringkasan per Kategori', 'tx_list': 'Daftar Transaksi', 'active': 'Aktif', 'monthly': 'Bulanan', 'yearly': 'Tahunan', 'net_cashflow': 'Arus Kas Bersih', 'savings_rate': 'Rasio Tabungan', 'cashflow_trend': 'Tren Arus Kas', 'expense_breakdown': 'Rincian Pengeluaran', 'top_expenses': 'Pengeluaran Terbesar', 'no_expense_data': 'Belum ada pengeluaran di periode ini.', 'tab_budget': 'Anggaran', 'tab_pocket': 'Kantong',
       'tab_goal': 'Target', 'tab_gold': 'Emas', 'tab_debt': 'Utang', 'tab_recurring': 'Rutin',
       'budget_month': 'Anggaran Bulan Ini', 'unlimited': 'Bebas', 'over_limit': 'Melebihi!',
       'remaining': 'Sisa', 'paid_off': 'Lunas', 'debt': 'Utang', 'receivable': 'Piutang',
@@ -154,7 +169,7 @@ class L10n {
       'wallet': 'Wallet', 'to_wallet': 'To Wallet', 'pocket_opt': 'Pocket (Optional)',
       'no_pocket': 'No Pocket', 'admin_fee': 'Admin Fee', 'category': 'Category', 'note': 'Note',
       'save_tx': 'Save Transaction', 'saved_msg': 'Saved', 'quick_example': 'Example: "coffee 25k" or "salary 8m"',
-      'csv_exported': 'CSV exported', 'tab_analytics': 'Analytics', 'monthly': 'Monthly', 'yearly': 'Yearly', 'net_cashflow': 'Net Cashflow', 'savings_rate': 'Savings Rate', 'cashflow_trend': 'Cashflow Trend', 'expense_breakdown': 'Expense Breakdown', 'top_expenses': 'Top Expenses', 'no_expense_data': 'No expenses in this period.', 'tab_budget': 'Budgets', 'tab_pocket': 'Pockets',
+      'csv_exported': 'CSV exported', 'tab_analytics': 'Analytics', 'tab_report': 'Report', 'print_pdf': 'Print / PDF', 'wallet_color': 'Choose Color', 'edit_wallet': 'Edit Wallet', 'edit_tx': 'Edit Transaction', 'edit': 'Edit', 'wallet_summary': 'Wallet Summary', 'cat_summary': 'Category Summary', 'tx_list': 'Transaction List', 'active': 'Active', 'monthly': 'Monthly', 'yearly': 'Yearly', 'net_cashflow': 'Net Cashflow', 'savings_rate': 'Savings Rate', 'cashflow_trend': 'Cashflow Trend', 'expense_breakdown': 'Expense Breakdown', 'top_expenses': 'Top Expenses', 'no_expense_data': 'No expenses in this period.', 'tab_budget': 'Budgets', 'tab_pocket': 'Pockets',
       'tab_goal': 'Goals', 'tab_gold': 'Gold', 'tab_debt': 'Debts', 'tab_recurring': 'Recurring',
       'budget_month': 'Monthly Budgets', 'unlimited': 'No Limit', 'over_limit': 'Exceeded!',
       'remaining': 'Left', 'paid_off': 'Paid', 'debt': 'Debt', 'receivable': 'Receivable',

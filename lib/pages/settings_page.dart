@@ -164,15 +164,22 @@ class _SettingsPageState extends State<SettingsPage> {
 
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Text(t('my_wallets'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-          FilledButton.tonalIcon(onPressed: _addWallet, icon: const Icon(Icons.add, size: 18), label: Text(t('add'))),
+          FilledButton.tonalIcon(onPressed: () => _walletDialog(), icon: const Icon(Icons.add, size: 18), label: Text(t('add'))),
         ]),
         const SizedBox(height: 6),
-        ...widget.wallets.map((w) => Card(child: ListTile(
-          leading: CircleAvatar(radius: 14, backgroundColor: Color(w.colorValue)),
-          title: Text(L10n.translateWallet(widget.lang, w.name), style: const TextStyle(fontWeight: FontWeight.w600)),
-          subtitle: Text(L10n.translateWalletType(widget.lang, w.type)),
-          trailing: Text(widget.money(w.currentBalance), style: const TextStyle(fontWeight: FontWeight.bold)),
-        ))),
+        ...widget.wallets.map((w) {
+          final col = Color(w.colorValue);
+          return Card(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: col.withValues(alpha: 0.45), width: 1.2)),
+            child: ListTile(
+              leading: CircleAvatar(radius: 16, backgroundColor: col.withValues(alpha: 0.16), child: Icon(Icons.wallet_rounded, color: col, size: 18)),
+              title: Text(L10n.translateWallet(widget.lang, w.name), style: const TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: Text(L10n.translateWalletType(widget.lang, w.type), style: TextStyle(color: col, fontSize: 12)),
+              trailing: Text(widget.money(w.currentBalance), style: L10n.numStyle(size: 13, color: col)),
+              onTap: () => _walletDialog(existing: w),
+            ),
+          );
+        }),
         const SizedBox(height: 12),
 
         Card(
@@ -441,21 +448,57 @@ class _SettingsPageState extends State<SettingsPage> {
     ));
   }
 
-  Future<void> _addWallet() async {
-    final nCtrl = TextEditingController(), bCtrl = TextEditingController(text: '0');
-    String type = 'Bank';
+  Future<void> _walletDialog({Wallet? existing}) async {
+    final nCtrl = TextEditingController(text: existing?.name ?? '');
+    final bCtrl = TextEditingController(text: (existing?.initialBalance ?? 0).toStringAsFixed(0));
+    String type = existing?.type ?? 'Bank';
+    int colorVal = existing?.colorValue ?? L10n.walletPalette.first;
+    final cur = L10n.currencySymbol(widget.lang).trim();
+
     await showDialog(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
-      title: Text(t('add')),
-      content: Column(mainAxisSize: MainAxisSize.min, children: [
+      title: Text(existing == null ? t('add') : t('edit_wallet')),
+      content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         TextField(controller: nCtrl, decoration: InputDecoration(labelText: t('wallet'))),
         const SizedBox(height: 8),
-        DropdownButtonFormField<String>(initialValue: type, items: ['Tunai', 'Bank', 'E-Wallet', 'Kartu'].map((e) => DropdownMenuItem(value: e, child: Text(L10n.translateWalletType(widget.lang, e)))).toList(), onChanged: (v) => setD(() => type = v!)),
+        DropdownButtonFormField<String>(
+          initialValue: ['Tunai', 'Bank', 'E-Wallet', 'Kartu'].contains(type) ? type : 'Bank',
+          items: ['Tunai', 'Bank', 'E-Wallet', 'Kartu'].map((e) => DropdownMenuItem(value: e, child: Text(L10n.translateWalletType(widget.lang, e)))).toList(),
+          onChanged: (v) => setD(() => type = v!),
+        ),
         const SizedBox(height: 8),
-        TextField(controller: bCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: '${t('amount')} (${L10n.currencySymbol(widget.lang).trim()})')),
-      ]),
+        TextField(controller: bCtrl, keyboardType: TextInputType.number, style: L10n.numStyle(), decoration: InputDecoration(labelText: '${t('amount')} ($cur)')),
+        const SizedBox(height: 14),
+        Text(t('wallet_color'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: L10n.walletPalette.map((cv) {
+          final sel = cv == colorVal;
+          return GestureDetector(
+            onTap: () => setD(() => colorVal = cv),
+            child: Container(
+              width: 30, height: 30,
+              decoration: BoxDecoration(
+                color: Color(cv), shape: BoxShape.circle,
+                border: sel ? Border.all(color: Theme.of(ctx).colorScheme.onSurface, width: 2.5) : null,
+              ),
+              child: sel ? const Icon(Icons.check, color: Colors.white, size: 16) : null,
+            ),
+          );
+        }).toList()),
+      ])),
       actions: [
+        if (existing != null && widget.wallets.length > 1)
+          TextButton(onPressed: () async { await DbHelper.instance.softDelete('wallets', existing.id); if (ctx.mounted) Navigator.pop(ctx); widget.onReload(); }, child: Text(t('delete'), style: const TextStyle(color: Colors.red))),
         TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('cancel'))),
-        FilledButton(onPressed: () async { if (nCtrl.text.trim().isEmpty) return; await DbHelper.instance.upsertWallet(Wallet(id: _uuid.v4(), name: nCtrl.text.trim(), type: type, initialBalance: double.tryParse(bCtrl.text) ?? 0, colorValue: 0xFF0EA5E9, updatedAt: DateTime.now().toUtc().toIso8601String())); if (ctx.mounted) Navigator.pop(ctx); widget.onReload(); }, child: Text(t('save'))),
+        FilledButton(onPressed: () async {
+          if (nCtrl.text.trim().isEmpty) return;
+          await DbHelper.instance.upsertWallet(Wallet(
+            id: existing?.id ?? _uuid.v4(), name: nCtrl.text.trim(), type: type,
+            initialBalance: double.tryParse(bCtrl.text) ?? 0, colorValue: colorVal,
+            updatedAt: DateTime.now().toUtc().toIso8601String(),
+          ));
+          if (ctx.mounted) Navigator.pop(ctx);
+          widget.onReload();
+        }, child: Text(t('save'))),
       ],
     )));
   }
