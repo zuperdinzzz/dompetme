@@ -3,6 +3,7 @@ name: Build DompetMe (Android, Linux, Windows)
 on:
   push:
     branches: [ main, master ]
+    tags: [ 'v*.*.*' ]
   workflow_dispatch:
 
 jobs:
@@ -19,6 +20,13 @@ jobs:
           channel: 'stable'
           cache: true
       - run: flutter pub get
+      - name: Sync version from Git tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          sed -i "s/currentVersion = '[^']*'/currentVersion = '${VER}'/" lib/services/update_service.dart
+          sed -i "s/^version: .*/version: ${VER}+${GITHUB_RUN_NUMBER}/" pubspec.yaml
       - name: Configure Android Release Signing
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -52,6 +60,13 @@ jobs:
           channel: 'stable'
           cache: true
       - run: flutter pub get
+      - name: Sync version from Git tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          sed -i "s/currentVersion = '[^']*'/currentVersion = '${VER}'/" lib/services/update_service.dart
+          sed -i "s/^version: .*/version: ${VER}+${GITHUB_RUN_NUMBER}/" pubspec.yaml
       - run: >
           flutter build linux --release
           --dart-define=GOOGLE_DESKTOP_CLIENT_ID=${{ secrets.GOOGLE_DESKTOP_CLIENT_ID }}
@@ -70,6 +85,13 @@ jobs:
           channel: 'stable'
           cache: true
       - run: flutter pub get
+      - name: Sync version from Git tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          sed -i "s/currentVersion = '[^']*'/currentVersion = '${VER}'/" lib/services/update_service.dart
+          sed -i "s/^version: .*/version: ${VER}+${GITHUB_RUN_NUMBER}/" pubspec.yaml
       - run: >
           flutter build windows --release
           --dart-define=GOOGLE_DESKTOP_CLIENT_ID=${{ secrets.GOOGLE_DESKTOP_CLIENT_ID }}
@@ -78,3 +100,34 @@ jobs:
         with:
           name: dompetme-windows-x64
           path: build/windows/x64/runner/Release
+
+  publish-release:
+    needs: [ build-android, build-linux, build-windows ]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Package release assets
+        run: |
+          command -v zip >/dev/null || (sudo apt-get update && sudo apt-get install -y zip)
+          TAG="${GITHUB_REF_NAME}"
+          OUT="$PWD/dist"
+          mkdir -p "$OUT"
+          cp artifacts/dompetme-android-apk/app-release.apk "$OUT/dompetme-android-${TAG}.apk"
+          tar -czf "$OUT/dompetme-linux-x64-${TAG}.tar.gz" -C artifacts/dompetme-linux-x64 .
+          (cd artifacts/dompetme-windows-x64 && zip -r "$OUT/dompetme-windows-x64-${TAG}.zip" .)
+          ls -lh "$OUT"
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          name: "DompetMe ${{ github.ref_name }}"
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/dompetme-android-*.apk
+            dist/dompetme-linux-x64-*.tar.gz
+            dist/dompetme-windows-x64-*.zip
