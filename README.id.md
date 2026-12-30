@@ -7,7 +7,7 @@
   <p>
     <a href="https://dompetme-web.vercel.app/"><strong>Website</strong></a> •
     <a href="https://github.com/zuperdinzzz/dompetme/releases"><strong>Download (v1.5.0)</strong></a> •
-    <a href="https://zuperdinzzz-blue.vercel.app/html/"><strong>Bio-in-Link</strong></a> •
+    <a href="https://zuperdinzzz.vercel.app"><strong>Bio-in-Link</strong></a> •
     <a href="https://github.com/zuperdinzzz/dompetme"><strong>GitHub</strong></a>
   </p>
 </div>
@@ -117,5 +117,5 @@ chmod +x ~/dompetme-app/dompetme
 
 - **Developer**: `@zuperdinzzz`
 - **Website**: [dompetme-web.vercel.app](https://dompetme-web.vercel.app/)
-- **Bio-in-Link**: [zuperdinzzz-blue.vercel.app/html](https://zuperdinzzz-blue.vercel.app/html/)
+- **Bio-in-Link**: [zuperdinzzz-blue.vercel.app/html](https://zuperdinzzz.vercel.app)
 - **Repository**: [github.com/zuperdinzzz/dompetme](https://github.com/zuperdinzzz/dompetme)
