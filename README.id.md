@@ -119,4 +119,3 @@ chmod +x ~/dompetme-app/dompetme
 - **Website**: [dompetme-web.vercel.app](https://dompetme-web.vercel.app/)
 - **Bio-in-Link**: [zuperdinzzz-blue.vercel.app/html](https://zuperdinzzz-blue.vercel.app/html/)
 - **Repository**: [github.com/zuperdinzzz/dompetme](https://github.com/zuperdinzzz/dompetme)
-- **Terinspirasi dari**: [ilramdhan/dompetku](https://github.com/ilramdhan/dompetku)
